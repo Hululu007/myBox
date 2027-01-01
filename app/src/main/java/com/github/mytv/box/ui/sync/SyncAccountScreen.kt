@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,13 +14,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -53,7 +51,10 @@ import com.github.mytv.box.sync.extractRemoteId
 import com.github.mytv.box.sync.normalizeDirectory
 import com.github.mytv.box.sync.normalizeWebDavUrl
 import com.github.mytv.box.ui.components.GlassFieldShape
+import com.github.mytv.box.ui.components.RevealButton
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.ExactFocusSize
@@ -176,6 +177,8 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
     SyncScaffold(title, nav::back) { _ ->
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tv) PhoneHint { nav.replace(SyncTvSetupRoute) }
+            // 不挂 tvDpadExit 的话，焦点停在服务器地址上，走不到下面的密码框和「显示」
+            val fieldModifier = Modifier.fillMaxWidth().then(if (tv) Modifier.tvDpadExit() else Modifier)
             ExactFocusSize {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SyncBackendKind.entries.forEachIndexed { i, k ->
@@ -215,12 +218,12 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                         null
                     },
                     shape = GlassFieldShape, colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = fieldModifier,
                 )
                 TextField(
                     username, { username = it; result = null }, label = { Text("用户名") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), shape = GlassFieldShape, colors = glassFieldColors(),
-                                                                                   modifier = Modifier.fillMaxWidth(),
+                                                                                   modifier = fieldModifier,
                 )
                 SecretField(password, { password = it; result = null }, "密码", reveal) { reveal = !reveal }
                 Text(preset.help + " 密码只加密保存在这台设备上，不会写进同步文件。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -228,7 +231,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                     directory, { directory = it; result = null }, label = { Text("目录") }, singleLine = true,
                     supportingText = { Text("同步文件 mybox-sync.json 放在这个目录里，没有会自动建。") },
                     shape = GlassFieldShape, colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = fieldModifier,
                 )
             } else {
                 val gist = backend == SyncBackendKind.Gist
@@ -254,7 +257,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                     remote, { remote = it; result = null }, label = { Text(if (gist) "Gist ID（可选）" else "代码片段 ID（可选）") }, singleLine = true,
                     supportingText = { Text("留空会先找已有的 mybox-sync.json，找不到就新建一个私密的。也可以粘贴网址。") },
                     shape = GlassFieldShape, colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = fieldModifier,
                 )
             }
 
@@ -290,18 +293,17 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
 }
 
 @Composable
-private fun SecretField(value: String, onChange: (String) -> Unit, label: String, reveal: Boolean, onToggle: () -> Unit) {
+private fun SecretField(value: String, onChange: (String) -> Unit, label: String, reveal: Boolean, onToggle: () -> Unit) = RowWithActions(
+    actions = { RevealButton(reveal, onToggle) },
+    actionsModifier = Modifier.padding(start = 6.dp),
+) { fieldModifier, inside ->
     TextField(
         value, onChange, label = { Text(label) }, singleLine = true,
         visualTransformation = if (reveal) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = {
-            IconButton(onClick = onToggle) {
-                Icon(if (reveal) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (reveal) "隐藏" else "显示")
-            }
-        },
+        trailingIcon = inside,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         shape = GlassFieldShape, colors = glassFieldColors(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = fieldModifier.fillMaxWidth().then(if (LocalIsTv.current) Modifier.tvDpadExit(right = true) else Modifier),
     )
 }
 

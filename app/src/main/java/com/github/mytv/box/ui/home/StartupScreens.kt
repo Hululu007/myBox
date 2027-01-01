@@ -49,8 +49,6 @@ import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -59,7 +57,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
@@ -109,7 +106,10 @@ import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.RevealButton
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.remote.Incoming
 import com.github.mytv.box.ui.theme.AmbientBackdrop
 import com.github.mytv.box.ui.theme.FilmTitleXlStyle
@@ -500,23 +500,23 @@ private fun KeyDialog(name: String, initial: String, onDismiss: () -> Unit, onSu
                     if (initial.isNotBlank()) "「$name」的密钥没能解开配置，核对一下再试。" else "「$name」的内容不是明文，地址里也没有带密钥。输入配置作者提供的密钥后再试一次。",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                TextField(
+                RowWithActions(
+                    actions = { RevealButton(visible, { visible = !visible }, "密钥") },
+                    verticalAlignment = Alignment.Top, actionsModifier = Modifier.padding(start = 6.dp, top = 4.dp),
+                ) { fieldModifier, inside -> TextField(
                     value = key, onValueChange = { key = it.trim() },
-                    label = { Text("密钥") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("密钥") }, singleLine = true,
+                    modifier = fieldModifier.fillMaxWidth().then(if (LocalIsTv.current) Modifier.tvDpadExit(right = true) else Modifier),
                     shape = if (LocalIsTv.current) TextFieldDefaults.shape else GlassFieldShape, colors = glassFieldColors(),
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { visible = !visible }) {
-                            Icon(if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (visible) "隐藏密钥" else "显示密钥")
-                        }
-                    },
+                    trailingIcon = inside,
                     isError = initial.isNotBlank(),
                     supportingText = if (initial.isNotBlank()) {
                         { Text("上次用的密钥解不开，可能不对。") }
                     } else {
                         { Text("保存到地址里，下次不再询问。") }
                     },
-                )
+                ) }
             }
         },
         confirmButton = { TextButton(onClick = { if (key.isNotBlank()) onSubmit(key) }, enabled = key.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("解密并加载") } },

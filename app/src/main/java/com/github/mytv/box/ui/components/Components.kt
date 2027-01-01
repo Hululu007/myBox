@@ -1,5 +1,6 @@
 package com.github.mytv.box.ui.components
 
+import android.view.InputDevice
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -52,6 +53,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -196,19 +198,26 @@ fun RequestTvFocus(requester: FocusRequester, key: Any? = Unit) {
 /**
  * 电视上给单行输入框用：遥控器按上/下时离开输入框，把焦点交给上/下面的控件。不挂的话焦点会一直留在输入框里，
  * 只能靠系统键盘上的「下一项」出去。键盘开着时方向键归键盘用，按键到不了这里。
+ *
+ * [right] 给右边有按钮的输入框（见 [RowWithActions]）：按「右」也离开。接了实体键盘时不算，「右」还是移动光标。
  */
 @Composable
-fun Modifier.tvDpadExit(): Modifier {
+fun Modifier.tvDpadExit(right: Boolean = false): Modifier {
     val manager = LocalFocusManager.current
     return onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key) {
             Key.DirectionDown -> manager.moveFocus(FocusDirection.Down)
             Key.DirectionUp -> manager.moveFocus(FocusDirection.Up)
+            Key.DirectionRight -> right && !e.fromKeyboard() && manager.moveFocus(FocusDirection.Right)
             else -> false
         }
     }
 }
+
+/** 接在电视上的实体键盘。遥控器、HDMI-CEC 和手机遥控（虚拟设备）都不算。 */
+private fun KeyEvent.fromKeyboard(): Boolean =
+    nativeKeyEvent.device?.let { !it.isVirtual && it.keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC } == true
 
 /**
  * 整页可聚焦、面板嵌在里面的页面（两个播放页）用，放在 `focusable()` 前面：返回键直接走 BackHandler。

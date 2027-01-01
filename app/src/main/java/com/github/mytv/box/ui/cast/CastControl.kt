@@ -49,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +66,7 @@ import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
 import com.github.mytv.box.ui.player.formatTime
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.keepFocusInside
 import com.github.mytv.box.ui.vod.rowFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
@@ -79,14 +82,20 @@ private fun DlnaCast.stateLabel(): String = when {
 
 /**
  * DLNA 投放后的迷你控制条（设计稿 S17「投出去以后」）：在播放页底部，播放 / 暂停、停止投放、展开到控制页。
+ * 电视上整条不可点，三个按钮各自拿焦点（套在可点的条里方向键进不去）；[focus] 落在第一个按钮上。
  */
 @Composable
-fun CastMiniBar(cast: DlnaCast, onToggle: () -> Unit, onStop: () -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onExpand,
-        modifier = modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth().tvFocus(RoundedCornerShape(20.dp), 1.03f),
-        shape = RoundedCornerShape(20.dp), color = Color(0xF0202226), contentColor = Color.White, shadowElevation = 8.dp,
-    ) {
+fun CastMiniBar(
+    cast: DlnaCast,
+    onToggle: () -> Unit,
+    onStop: () -> Unit,
+    onExpand: () -> Unit,
+    modifier: Modifier = Modifier,
+    focus: FocusRequester = remember { FocusRequester() },
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val place = modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth()
+    val bar: @Composable () -> Unit = {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.CastConnected, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
@@ -99,10 +108,16 @@ fun CastMiniBar(cast: DlnaCast, onToggle: () -> Unit, onStop: () -> Unit, onExpa
                     style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .7f),
                 )
             }
-            IconButton(onToggle) { Icon(if (cast.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (cast.playing) "暂停" else "播放") }
-            IconButton(onStop) { Icon(Icons.Rounded.Stop, "停止投放") }
-            IconButton(onExpand) { Icon(Icons.Rounded.OpenInFull, "展开") }
+            IconButton(onToggle, Modifier.focusRequester(focus).tvFocus(CircleShape)) { Icon(if (cast.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (cast.playing) "暂停" else "播放") }
+            IconButton(onStop, Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Stop, "停止投放") }
+            IconButton(onExpand, Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.OpenInFull, "展开") }
         }
+    }
+    val color = Color(0xF0202226)
+    if (LocalIsTv.current) {
+        Surface(place.keepFocusInside(), shape = shape, color = color, contentColor = Color.White, shadowElevation = 8.dp, content = bar)
+    } else {
+        Surface(onExpand, place.tvFocus(shape, 1.03f), shape = shape, color = color, contentColor = Color.White, shadowElevation = 8.dp, content = bar)
     }
 }
 

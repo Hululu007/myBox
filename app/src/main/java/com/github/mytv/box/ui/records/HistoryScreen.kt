@@ -97,6 +97,8 @@ import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.MarqueeText
 import com.github.mytv.box.ui.components.GlassIconButton
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.mine.DateHeader
 import com.github.mytv.box.ui.mine.GlassChip
 import com.github.mytv.box.ui.navigation.DetailRoute
@@ -505,11 +507,21 @@ private fun HistoryRow(
     val shape = RoundedCornerShape(16.dp)
     Box(modifier) {
         Column(Modifier.fillMaxWidth().padding(vertical = if (tv) 2.dp else 0.dp)) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .onPreviewKeyEvent { e ->
-                        if (e.type == KeyEventType.KeyUp && e.key == Key.Menu) { menu = true; true } else false
+            val actions: @Composable RowActionsScope.() -> Unit = {
+                if (!selecting) {
+                    IconButton(onClick = onToggleExpand, modifier = Modifier.tvFocus(CircleShape)) {
+                        Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (expanded) "收起各集进度" else "展开各集进度")
                     }
+                    IconButton(onClick = onPlay, modifier = Modifier.tvFocus(CircleShape)) {
+                        Icon(Icons.Rounded.PlayArrow, if (exists) "继续播放" else "找其他站点")
+                    }
+                }
+            }
+            val menuKey = Modifier.onPreviewKeyEvent { e ->
+                if (e.type == KeyEventType.KeyUp && e.key == Key.Menu) { menu = true; true } else false
+            }
+            RowWithActions(actions, menuKey) { rowModifier, inside -> Row(
+                rowModifier.fillMaxWidth()
                     .tvFocus(shape, 1.02f)
                     .clip(shape)
                     .background(if (selected && tv) c.secondaryContainer else Color.Transparent)
@@ -548,15 +560,8 @@ private fun HistoryRow(
                         )
                     }
                 }
-                if (!selecting) {
-                    IconButton(onClick = onToggleExpand, modifier = Modifier.tvFocus(CircleShape)) {
-                        Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (expanded) "收起各集进度" else "展开各集进度")
-                    }
-                    IconButton(onClick = onPlay, modifier = Modifier.tvFocus(CircleShape)) {
-                        Icon(Icons.Rounded.PlayArrow, if (exists) "继续播放" else "找其他站点")
-                    }
-                }
-            }
+                inside?.invoke()
+            } }
             if (expanded) {
                 Column(Modifier.fillMaxWidth().padding(start = if (tv) 92.dp else 138.dp, end = 20.dp, bottom = 10.dp)) {
                     if (episodes == null) {

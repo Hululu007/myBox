@@ -2,6 +2,7 @@ package com.github.mytv.box.ui.library.emby
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -153,6 +155,7 @@ import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.rememberLoadFocus
+import com.github.mytv.box.ui.vod.rowFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -684,7 +687,7 @@ private fun EmbyDetail(
                         },
                         onClick = { play(ep, EmbyPlayChoice()) },
                         onLongClick = { model.toggle(ep, played = !ep.isPlayed, onError = onError) },
-                        trailing = { IconButton(onClick = { openSheet(ep) }) { Icon(Icons.Rounded.Tune, "版本、音轨与字幕") } },
+                        actions = { IconButton(onClick = { openSheet(ep) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Tune, "版本、音轨与字幕") } },
                     )
                     // 看到一半的集数：缩略图下沿画进度条（设计稿 S15）
                     val pct = (ep.playedPercent ?: 0.0) / 100.0
@@ -933,7 +936,7 @@ fun EmbyLiveScreen(container: AppContainer, nav: Navigator, route: EmbyLiveRoute
                                     selected = ch
                                     scope.launch { startPlayback(container, nav, account, ch, EmbyPlayChoice(startPositionMs = 0)) { error = it } }
                                 },
-                                trailing = { IconButton(onClick = { selected = ch }) { Icon(Icons.Rounded.Tune, "节目单") } },
+                                actions = { IconButton(onClick = { selected = ch }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Tune, "节目单") } },
                             )
                             }
                         }
@@ -965,12 +968,17 @@ private fun ProgramGuide(client: EmbyClient, channel: EmbyItem?) {
         } else if (list.isEmpty()) {
             com.github.mytv.box.ui.library.common.EmptyHint("没有节目单")
         } else {
-            LazyColumn {
+            // 电视：打开就停在正在播的那条；一条条能拿焦点，方向键才翻得动
+            val tv = LocalIsTv.current
+            val airingAt = list.indexOfFirst { p -> (p.startMillis() ?: Long.MAX_VALUE) <= now && now <= (p.endMillis() ?: Long.MIN_VALUE) }
+            val state = rememberLazyListState(if (tv) (airingAt - 1).coerceAtLeast(0) else 0)
+            LazyColumn(state = state) {
                 items(list, key = { it.id }) { p ->
-                    val start = p.startDate?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
-                    val end = p.endDate?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
+                    val start = p.startMillis()
+                    val end = p.endMillis()
                     val airing = start != null && end != null && now in start..end
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(if (airing) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, RoundedCornerShape(8.dp)).padding(8.dp)) {
+                    val focus = if (tv) Modifier.rowFocus(RoundedCornerShape(8.dp)).focusable() else Modifier
+                    Row(Modifier.fillMaxWidth().padding(vertical = if (tv) 2.dp else 6.dp).then(focus).background(if (airing) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent, RoundedCornerShape(8.dp)).padding(8.dp)) {
                         Text(start?.let { java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(it)) } ?: "--:--", modifier = Modifier.width(56.dp))
                         Column {
                             Text(p.name, style = MaterialTheme.typography.bodyMedium)
@@ -982,3 +990,7 @@ private fun ProgramGuide(client: EmbyClient, channel: EmbyItem?) {
         }
     }
 }
+
+private fun EmbyItem.startMillis(): Long? = startDate?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }
+
+private fun EmbyItem.endMillis(): Long? = endDate?.let { runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrNull() }

@@ -760,7 +760,7 @@ private fun TvEpgPanel(
                     }
                 }
             }
-            KeyHints(listOf("▲ ▼" to "选择", "◀ ▶" to "日期 / 节目", "OK" to "回看", "返回" to "收起"), Modifier.padding(top = 8.dp))
+            KeyHints(listOf("▲ ▼" to "选择", "◀ ▶" to "日期 / 节目", "OK" to "回看 / 提醒", "返回" to "收起"), Modifier.padding(top = 8.dp))
         }
     }
 }

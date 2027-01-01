@@ -32,7 +32,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -59,8 +58,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.mytv.box.AppContainer
 import com.github.mytv.box.data.ConfigState
 import com.github.mytv.box.ui.components.AmbientScaffold
+import com.github.mytv.box.ui.components.ClearButton
 import com.github.mytv.box.ui.components.GlassGroupItem
 import com.github.mytv.box.ui.components.PageAction
+import com.github.mytv.box.ui.components.RowWithActions
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.mine.GlassSearchField
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.navigation.SettingsRoute
@@ -237,14 +239,13 @@ private fun SettingsSearchBox(query: String, onChange: (String) -> Unit, modifie
 /** 电视的设置搜索框（SettingsTv.kt 里用）。 */
 @Composable
 fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "搜索设置，比如「超时」") {
-    OutlinedTextField(
+    RowWithActions({ if (query.isNotEmpty()) ClearButton("清空") { onChange("") } }, modifier, actionsModifier = Modifier) { fieldModifier, _ -> OutlinedTextField(
         value = query, onValueChange = onChange,
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        trailingIcon = if (query.isNotEmpty()) ({ IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, "清空") } }) else null,
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true, shape = RoundedCornerShape(50),
-        modifier = modifier.fillMaxWidth(),
-    )
+        modifier = fieldModifier.fillMaxWidth().tvDpadExit(right = true),
+    ) }
 }
 
 /** 搜索结果拼成一块玻璃面板；没有命中时显示一句说明。 */

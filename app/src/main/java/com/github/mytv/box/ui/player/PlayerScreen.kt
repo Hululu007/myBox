@@ -97,6 +97,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -628,13 +629,6 @@ private fun PlayerContent(
         seekPreview = null
         seekCommitAt = 0
     }
-    // 焦点：没有面板时回到根（电视遥控器的按键都从这里分发）；换源提示、解析页、失败页上有按钮，由它们自己接焦点
-    val overlayTakesFocus = ui.autoChange != null || ui.phase is PlayerPhase.Resolving || ui.phase is PlayerPhase.NeedsSniff || ui.phase is PlayerPhase.Failed
-    LaunchedEffect(panel, tvRow) {
-        if (panel == null && !tvRow && !overlayTakesFocus) runCatching { rootFocus.requestFocus() }
-        if (panel == null && tvRow) runCatching { rowFocus.requestFocus() }
-    }
-
     // ------------------------------------------------------------------ 播放器事件
     val currentSettings by rememberUpdatedState(settings)
     val currentUi by rememberUpdatedState(ui)
@@ -771,6 +765,27 @@ private fun PlayerContent(
         autoNextLeft = -1
         if (currentUi.hasNext) playEpisode(currentUi.episodeIndex + 1)
     }
+    fun cancelAutoNext() {
+        autoNextLeft = -1
+        autoNextDismissed = true
+    }
+
+    // ------------------------------------------------------------------ 电视的焦点
+    // 没有面板时回到根（遥控器的按键都从这里分发）；换源提示、解析页、失败页、片尾的「接下来」上有按钮，由它们自己接焦点
+    val overlayTakesFocus = ui.autoChange != null || ui.phase is PlayerPhase.Resolving || ui.phase is PlayerPhase.NeedsSniff || ui.phase is PlayerPhase.Failed
+    val nextCard = isTv && autoNextLeft >= 0 && ui.hasNext
+    LaunchedEffect(panel, tvRow) {
+        if (panel == null && tvRow) runCatching { rowFocus.requestFocus() }
+    }
+    LaunchedEffect(panel, tvRow, overlayTakesFocus, nextCard, dlnaCast == null) {
+        if (panel == null && !tvRow && !overlayTakesFocus && !nextCard) runCatching { rootFocus.requestFocus() }
+    }
+    // 焦点在「接下来」、投屏小条上时，方向键和 OK 归它们的按钮，不当成快进、暂停
+    var nextCardFocused by remember { mutableStateOf(false) }
+    var castBarFocused by remember { mutableStateOf(false) }
+    val castBarFocus = remember { FocusRequester() }
+    val nextCardKeys = nextCard && nextCardFocused
+    val castBarKeys = isTv && dlnaCast != null && castBarFocused
 
     SleepTimerEffect(sleepDeadline) {
         if (sleepDeadline != null) {
@@ -832,6 +847,8 @@ private fun PlayerContent(
             fullscreen = false
             fullscreenByUser = false
         }
+        BackHandler(enabled = panel == null && castBarKeys) { rootFocus.requestFocus() }
+        BackHandler(enabled = panel == null && nextCardKeys) { cancelAutoNext() }
 
         val localSubtitle = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             if (uri != null) scope.launch {
@@ -895,6 +912,12 @@ private fun PlayerContent(
                 if (down) poke()
                 return@handler false
             }
+            // 投屏小条在画面顶上：按「下」回到画面
+            if (castBarKeys && code == AndroidKeyEvent.KEYCODE_DPAD_DOWN) {
+                if (up) rootFocus.requestFocus()
+                return@handler true
+            }
+            if ((castBarKeys || nextCardKeys) && code in ButtonKeys) return@handler false
             when (code) {
                 AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT, AndroidKeyEvent.KEYCODE_MEDIA_REWIND, AndroidKeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                     if (pb.isLive) return@handler false
@@ -928,7 +951,10 @@ private fun PlayerContent(
                 AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> { if (up) player.play(); true }
                 AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> { if (up) player.pause(); true }
                 AndroidKeyEvent.KEYCODE_DPAD_UP -> {
-                    if (up) panel = PlayerPanel.Lines
+                    // 投屏时小条挂在顶上，按「上」先到它；线路和画质在功能行里还有
+                    if (up) {
+                        if (isTv && dlnaCast != null) castBarFocus.requestFocus() else panel = PlayerPanel.Lines
+                    }
                     true
                 }
                 AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -1396,7 +1422,7 @@ private fun PlayerContent(
             dlnaCast?.let { c ->
                 CastMiniBar(
                     c, onToggle = { scope.launch { container.remote.cast.dlnaToggle() } }, onStop = ::stopCasting,
-                    onExpand = { open(CastControlRoute) }, modifier = m,
+                    onExpand = { open(CastControlRoute) }, modifier = m.onFocusChanged { castBarFocused = it.hasFocus }, focus = castBarFocus,
                 )
             }
         }
@@ -1517,7 +1543,7 @@ private fun PlayerContent(
                                     SeekBar(
                                         seekPreview ?: pb.position, pb.duration, pb.buffered, plan.markers(pb.duration),
                                         onSeekPreview = { seekPreview = it; poke() }, onSeek = { player.seekToSource(it) },
-                                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp), focused = !tvRow,
+                                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp), focused = !tvRow && !nextCardKeys && !castBarKeys,
                                     )
                                     Text(formatTime(pb.duration), color = OnVideo, style = MaterialTheme.typography.labelLarge)
                                 }
@@ -1550,7 +1576,7 @@ private fun PlayerContent(
                         }
                         if (isTv) {
                             KeyHints(
-                                listOf("◀ ▶" to "快退快进 ${settings.timeStepSec} 秒，按住加速", "OK" to "暂停", "▼" to "功能行", "▲" to "线路与画质", "菜单" to "更多面板"),
+                                listOf("◀ ▶" to "快退快进 ${settings.timeStepSec} 秒，按住加速", "OK" to "暂停", "▼" to "功能行", "▲" to if (dlnaCast != null) "投屏控制" else "线路与画质", "菜单" to "更多面板"),
                                 Modifier.padding(top = 6.dp),
                             )
                         }
@@ -1581,8 +1607,11 @@ private fun PlayerContent(
                 AutoNextCard(
                     ui.episodes[ui.episodeIndex + 1].name, autoNextLeft,
                     onPlayNow = { autoNextLeft = -1; playEpisode(ui.episodeIndex + 1) },
-                    onCancel = { autoNextLeft = -1; autoNextDismissed = true },
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp),
+                    onCancel = ::cancelAutoNext,
+                    // 电视上控制条的功能行也在右下角，卡片抬到它上面
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp).padding(bottom = if (isTv && controls) 140.dp else 0.dp)
+                        .onFocusChanged { nextCardFocused = it.hasFocus },
+                    takeFocus = panel == null && !tvRow && !overlayTakesFocus && seekPreview == null,
                 )
             }
 
@@ -1632,6 +1661,12 @@ private fun PlayerContent(
         }
     }
 }
+
+/** 画面上的按钮拿着焦点时归它们的键；播放键、菜单键、换集键照常归播放器。 */
+private val ButtonKeys = setOf(
+    AndroidKeyEvent.KEYCODE_DPAD_LEFT, AndroidKeyEvent.KEYCODE_DPAD_RIGHT, AndroidKeyEvent.KEYCODE_DPAD_UP, AndroidKeyEvent.KEYCODE_DPAD_DOWN,
+    AndroidKeyEvent.KEYCODE_DPAD_CENTER, AndroidKeyEvent.KEYCODE_ENTER, AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
+)
 
 /** 触摸手势层（设计稿 S10）：单击显隐控制层、双击暂停 / 两侧快退快进、长按倍速、左右滑拖进度、左半屏亮度、右半屏音量。 */
 @Composable

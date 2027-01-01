@@ -41,6 +41,8 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +54,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +88,7 @@ import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.StatXl
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.home.PushDialog
@@ -117,6 +121,7 @@ fun AddSourceScreen(container: AppContainer, initialUrl: String?, back: () -> Un
     var checking by remember { mutableStateOf(false) }
     var clip by remember { mutableStateOf<String?>(null) }
     var push by remember { mutableStateOf(false) }
+    val aboveRecent = remember { FocusRequester() }
     val recent by container.vodPrefs.apiHistory.collectAsState(emptyList())
     val subs by container.sources.subscriptions.collectAsState(emptyList())
     val clipboard = LocalClipboardManager.current
@@ -296,7 +301,7 @@ fun AddSourceScreen(container: AppContainer, initialUrl: String?, back: () -> Un
                 // 不是网址的来源：本机文件、从电脑推送（设计稿 `.gbtn-row`）
                 GlassActionRow {
                     GlassAction(Icons.Rounded.FolderOpen, "本机文件", onClick = pickFile)
-                    GlassAction(Icons.Rounded.AltRoute, "从电脑推送", onClick = { push = true })
+                    GlassAction(Icons.Rounded.AltRoute, "从电脑推送", onClick = { push = true }, modifier = Modifier.focusRequester(aboveRecent))
                 }
                 localMessage?.let { message ->
                     Text(
@@ -316,13 +321,26 @@ fun AddSourceScreen(container: AppContainer, initialUrl: String?, back: () -> Un
                             "最近用过", style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp), fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { scope.launch { container.vodPrefs.clearConfigHistory() } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清空") }
+                        TextButton(onClick = { if (tv) aboveRecent.requestFocus(); scope.launch { container.vodPrefs.clearConfigHistory() } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清空") }
                     }
                     GlassPanel {
-                        recent.forEachIndexed { i, r ->
+                        // 按地址认行：删掉一条时别的行不重建，挪过去的焦点才留得住
+                        recent.forEachIndexed { i, r -> key(r.url) {
                             if (i > 0) PanelDivider()
-                            Row(
-                                Modifier.fillMaxWidth().panelRowFocus()
+                            RowWithActions(
+                                actionsModifier = Modifier.padding(end = 12.dp),
+                                actions = {
+                                    IconButton(
+                                        onClick = {
+                                            // 删的是最后剩下的一条：整块连「清空」一起没了，焦点交给上面的按钮
+                                            if (tv && recent.size == 1) aboveRecent.requestFocus() else focusNeighbour(i, recent.size)
+                                            scope.launch { container.vodPrefs.forgetConfig(r.url) }
+                                        },
+                                        modifier = Modifier.tvFocus(CircleShape),
+                                    ) { Icon(Icons.Rounded.Close, "删除这条", Modifier.size(20.dp)) }
+                                },
+                            ) { rowModifier, inside -> Row(
+                                rowModifier.fillMaxWidth().panelRowFocus()
                                     .clickable { url = r.url; if (name.isBlank()) name = r.name }
                                     .heightIn(min = 56.dp).padding(start = 20.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -333,9 +351,9 @@ fun AddSourceScreen(container: AppContainer, initialUrl: String?, back: () -> Un
                                     Text(ConfigUrls.short(r.url), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(listOfNotNull(r.name.takeIf(String::isNotBlank), r.time.takeIf { it > 0 }?.let(::relativeDay)).joinToString("，"), style = NoteStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { scope.launch { container.vodPrefs.forgetConfig(r.url) } }) { Icon(Icons.Rounded.Close, "删除这条", Modifier.size(20.dp)) }
-                            }
-                        }
+                                inside?.invoke()
+                            } }
+                        } }
                     }
                 }
                 Spacer(Modifier.height(24.dp))

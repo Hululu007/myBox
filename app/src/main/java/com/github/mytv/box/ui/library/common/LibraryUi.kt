@@ -91,6 +91,8 @@ import com.github.mytv.box.media.MediaFileRef
 import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.GlassPanel
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.TvBelowTopBar
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.components.tvDpadExit
@@ -218,6 +220,7 @@ fun CornerBadge(
 
 /**
  * 列表行：电视上获得焦点时反色（浅底深字，设计稿 5「反色」）；[dimmed] 用于不能播的文件。
+ * [trailing] 只放看的东西；能单独点的按钮放进 [actions]，电视上才走得到，见 [RowWithActions]。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -231,7 +234,8 @@ fun FocusListRow(
     selected: Boolean = false,
     dimmed: Boolean = false,
     onLongClick: (() -> Unit)? = null,
-) {
+    actions: (@Composable RowActionsScope.() -> Unit)? = null,
+) = RowWithActions(actions, modifier) { rowModifier, inside ->
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val tv = LocalIsTv.current
@@ -249,7 +253,7 @@ fun FocusListRow(
     // 手机（设计稿 v0.7 `.li`）：行高 60 dp 起，放在玻璃面板里，左右 20 dp；电视保持原来的反色行
     val shape = RoundedCornerShape(if (tv) 14.dp else 20.dp)
     Row(
-        modifier
+        rowModifier
             .returnSpot()
             .fillMaxWidth()
             .clip(shape)
@@ -276,7 +280,10 @@ fun FocusListRow(
                     )
                 }
             }
-            if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { trailing() }
+            if (trailing != null || inside != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                trailing?.invoke(this)
+                inside?.invoke()
+            }
         }
     }
 }
@@ -545,6 +552,7 @@ fun tvOr(color: Color): Color = if (LocalIsTv.current) color else Color.Transpar
 /**
  * 输入框：手机是玻璃填充式（设计稿 `.app.v7 .field`：标签放在框内、22 dp 圆角、没有下划线），
  * 电视保持原来的描边输入框（[tvShape] 为空时是默认圆角），按上 / 下能离开输入框。
+ * 尾部能点的按钮放进 [actions]：手机上就是框里的尾部图标，电视上在框的右边，按「右」过去，见 [RowWithActions]。
  */
 @Composable
 fun LibTextField(
@@ -566,10 +574,15 @@ fun LibTextField(
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     minLines: Int = 1,
     tvShape: Shape? = null,
-) {
+    actions: (@Composable RowActionsScope.() -> Unit)? = null,
+) = RowWithActions(
+    actions, modifier, verticalAlignment = Alignment.Top,
+    // 有标签的描边输入框顶上多出 8 dp（标签压在边框上），按钮对着边框里面居中
+    actionsModifier = Modifier.padding(start = 6.dp, top = if (label != null) 12.dp else 4.dp),
+) { fieldModifier, inside ->
     if (LocalIsTv.current) {
         OutlinedTextField(
-            value = value, onValueChange = onValueChange, modifier = modifier.tvDpadExit(), enabled = enabled, readOnly = readOnly,
+            value = value, onValueChange = onValueChange, modifier = fieldModifier.tvDpadExit(right = actions != null), enabled = enabled, readOnly = readOnly,
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
             supportingText = supportingText, isError = isError, visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine,
@@ -577,8 +590,8 @@ fun LibTextField(
         )
     } else {
         TextField(
-            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, readOnly = readOnly,
-            label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
+            value = value, onValueChange = onValueChange, modifier = fieldModifier, enabled = enabled, readOnly = readOnly,
+            label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = inside ?: trailingIcon,
             supportingText = supportingText, isError = isError, visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine,
             maxLines = maxLines, minLines = minLines, shape = GlassFieldShape, colors = glassFieldColors(),

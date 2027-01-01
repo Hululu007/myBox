@@ -85,6 +85,8 @@ import com.github.mytv.box.data.Subscription
 import com.github.mytv.box.data.UserLiveSources
 import com.github.mytv.box.tvbox.Depot
 import com.github.mytv.box.ui.components.GlassBottomSheet
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.rememberStage
 import com.github.mytv.box.ui.live.LiveSourceItem
 import com.github.mytv.box.ui.live.liveUrlLabel
@@ -518,9 +520,19 @@ private fun SiteRow(e: SiteEntry, current: Boolean, testing: Boolean, a: PanelAc
     val secondary = if (inverted) c.surface.copy(alpha = .78f) else c.onSurfaceVariant
     var menu by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
+    // 电视：焦点还在「重试」上时它一直留着，测完（不再是失败）也等焦点走开才收起，不然焦点就没了
+    var onRetry by remember { mutableStateOf(false) }
+    val retry: @Composable RowActionsScope.() -> Unit = {
+        if (e.failed && !testing || tv && onRetry) {
+            IconButton(
+                onClick = { if (!testing) a.speedTest(listOf(e)) },
+                modifier = (if (tv) Modifier.padding(start = 8.dp).onFocusChanged { onRetry = it.hasFocus; if (it.hasFocus) onFocus?.invoke(e) } else Modifier).tvFocus(CircleShape),
+            ) { Icon(Icons.Rounded.Refresh, "重试") }
+        }
+    }
     Box(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
-        Row(
-            Modifier.fillMaxWidth()
+        RowWithActions(retry, actionsModifier = Modifier) { rowModifier, inside -> Row(
+            rowModifier.fillMaxWidth()
                 .onFocusChanged {
                     focused = it.hasFocus
                     if (it.hasFocus) onFocus?.invoke(e)
@@ -573,14 +585,12 @@ private fun SiteRow(e: SiteEntry, current: Boolean, testing: Boolean, a: PanelAc
                     color = if (e.failed) c.error else secondary,
                 )
             }
-            if (e.failed && !testing) {
-                IconButton(onClick = { a.speedTest(listOf(e)) }) { Icon(Icons.Rounded.Refresh, "重试") }
-            }
+            inside?.invoke()
             if (current) {
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Rounded.CheckCircle, "当前站点", tint = if (inverted) c.surface else c.primary)
             }
-        }
+        } }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; a.pin(e) }, modifier = Modifier.menuFocus())
             DropdownMenuItem(text = { Text("设为默认") }, leadingIcon = { Icon(Icons.Rounded.Home, null) }, onClick = { menu = false; a.setDefault(e) }, modifier = Modifier.menuFocus())

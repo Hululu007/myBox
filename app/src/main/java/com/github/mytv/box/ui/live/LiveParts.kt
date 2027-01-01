@@ -462,6 +462,7 @@ fun dateLabel(date: LocalDate, today: LocalDate): String = when (date) {
 
 /**
  * 节目单列表：已结束且可回看的带回看图标（确认直接回看）；正在播的标「从头看」；未开播的可预约（只显示铃铛）。
+ * 电视上铃铛不单独点：焦点在未开播的那一行时，确认键就是预约 / 取消预约。
  * [catchupPlaying] 是正在回看的节目（第三色）。[anchor] 的那一条（正在播或正在回看）出现时滚进视野，
  * [focusOnAnchor] 时顺便拿焦点（电视上打开节目单，确认键直接落在当前节目上）。
  */
@@ -484,6 +485,7 @@ fun ProgrammeRow(
 ) {
     val live = p.contains(now)
     val tv = LocalIsTv.current
+    val tvRemind = onRemind?.takeIf { tv && p.isFuture(now) }
     val bring = remember { BringIntoViewRequester() }
     val requester = focusRequester ?: remember { FocusRequester() }
     LaunchedEffect(anchor, p.startMs, p.title) {
@@ -508,7 +510,7 @@ fun ProgrammeRow(
         else -> colors.base
     }
     Surface(
-        onClick = onClick, modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring).focusRequester(requester),
+        onClick = tvRemind ?: onClick, modifier = modifier.fillMaxWidth().bringIntoViewRequester(bring).focusRequester(requester),
         shape = RoundedCornerShape(if (tv) 10.dp else if (live || catchupPlaying) 22.dp else 16.dp), color = bg, contentColor = fg, interactionSource = interaction,
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -521,6 +523,10 @@ fun ProgrammeRow(
                 Text(p.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 when {
                     catchupPlaying -> Text("回看中", style = MaterialTheme.typography.labelMedium)
+                    tvRemind != null -> {
+                        if (focused) Text(if (reminderSet) "确认 取消提醒" else "确认 提醒我", Modifier.padding(end = 6.dp), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Icon(if (reminderSet) Icons.Rounded.Notifications else Icons.Rounded.NotificationsNone, if (reminderSet) "已预约提醒" else "未开播", Modifier.size(18.dp))
+                    }
                     focused && tv && canCatchup -> Text(if (live) "确认 从头看" else "确认 回看", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     live -> Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.GraphicEq, null, Modifier.size(16.dp))

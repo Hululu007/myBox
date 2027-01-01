@@ -623,7 +623,9 @@ fun LibraryInfoScreen(container: AppContainer, nav: Navigator, kind: String, id:
                     trailing = {
                         // 空字段不标来源；有值时逐字段写出它来自哪里
                         if (value != "—") SourceTag(if (locked && info.source == MetadataSource.Manual) "手动" else info.fieldSources[key] ?: src)
-                        IconButton(onClick = { scope.launch { repo.setLocked(kind, id, field, !locked) } }) {
+                    },
+                    actions = {
+                        IconButton(onClick = { scope.launch { repo.setLocked(kind, id, field, !locked) } }, modifier = Modifier.tvFocus(CircleShape)) {
                             Icon(if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen, if (locked) "解锁" else "锁定", tint = if (locked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },

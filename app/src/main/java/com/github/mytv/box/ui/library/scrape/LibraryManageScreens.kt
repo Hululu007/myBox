@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -36,8 +37,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -60,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -95,6 +95,7 @@ import com.github.mytv.box.media.scrape.TmdbConfig
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PageAction
+import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.library.LibraryMatchRoute
 import com.github.mytv.box.ui.library.LibraryNfoRoute
 import com.github.mytv.box.ui.library.LibraryScanRoute
@@ -623,7 +624,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                     )
                     val mask = if (show) VisualTransformation.None else PasswordVisualTransformation()
                     LibTextField(key.orEmpty(), { key = it; result = null; saved = false }, singleLine = true, label = { Text("API Key（v3）") }, visualTransformation = mask, modifier = Modifier.fillMaxWidth(),
-                        trailingIcon = { IconButton(onClick = { show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) "隐藏" else "显示") } })
+                        actions = { RevealButton(show, { show = !show }) })
                     LibTextField(token, { token = it; result = null; saved = false }, singleLine = true, label = { Text("读访问令牌（v4，可不填）") }, visualTransformation = mask, modifier = Modifier.fillMaxWidth())
                     LibTextField(language, { language = it; saved = false }, singleLine = true, label = { Text("语言") }, placeholder = { Text("zh-CN") }, supportingText = { Text("缺了的字段用英文补") }, modifier = Modifier.fillMaxWidth())
                     LibTextField(apiBase, { apiBase = it; result = null; saved = false }, singleLine = true, label = { Text("接口地址") }, placeholder = { Text(TmdbConfig.DEFAULT_API_BASE) }, supportingText = { Text("国内直连常常不通时，可以换成自己的反向代理") }, modifier = Modifier.fillMaxWidth())
@@ -694,7 +695,8 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                     if (priority != null) {
                         Text("每样信息先信谁（上下移动调整顺序；评分两个都显示）", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp).then(textInset))
                         GroupPanel {
-                        priority!!.forEachIndexed { i, id ->
+                        // 调整顺序后焦点跟着这一项走，不留在原来的位置上
+                        priority!!.forEachIndexed { i, id -> key(id) {
                             if (i > 0) LibDivider()
                             FocusListRow(
                                 title = sourceLabels[id] ?: id,
@@ -706,14 +708,17 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                                     else -> null
                                 },
                                 leading = { Text("${i + 1}", style = MaterialTheme.typography.titleMedium) },
-                                trailing = {
-                                    IconButton(enabled = i > 0, onClick = {
+                                // 移到头的按钮会变灰，焦点先交回这一行
+                                actions = {
+                                    IconButton(enabled = i > 0, modifier = Modifier.tvFocus(CircleShape), onClick = {
+                                        if (i == 1) focusRow()
                                         val list = priority!!.toMutableList()
                                         val v = list.removeAt(i)
                                         list.add(i - 1, v)
                                         saveSources(list)
                                     }) { Icon(Icons.Rounded.KeyboardArrowUp, "上移") }
-                                    IconButton(enabled = i < priority!!.lastIndex, onClick = {
+                                    IconButton(enabled = i < priority!!.lastIndex, modifier = Modifier.tvFocus(CircleShape), onClick = {
+                                        if (i == priority!!.lastIndex - 1) focusRow()
                                         val list = priority!!.toMutableList()
                                         val v = list.removeAt(i)
                                         list.add(i + 1, v)
@@ -722,7 +727,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                                 },
                                 onClick = {},
                             )
-                        }
+                        } }
                         }
                     }
 
@@ -749,7 +754,11 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                         title = "「${r.keyword}」",
                         subtitle = "认成 ${r.title}${r.year?.let { "（$it）" } ?: ""}，${if (r.type == "tv") "剧集" else "电影"}，TMDB ${r.tmdbId}",
                         onClick = {},
-                        trailing = { IconButton(onClick = { scope.launch { repo.deleteRule(r.keyword) } }) { Icon(Icons.Rounded.Delete, "删除规则") } },
+                        actions = {
+                            IconButton(onClick = { focusNeighbour(i, rules.size); scope.launch { repo.deleteRule(r.keyword) } }, modifier = Modifier.tvFocus(CircleShape)) {
+                                Icon(Icons.Rounded.Delete, "删除规则")
+                            }
+                        },
                     )
                 }
             }
@@ -762,9 +771,11 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                         title = r.name,
                         subtitle = listOfNotNull("${d?.name ?: "已删除的位置"} ${r.path}", r.lastScanSummary?.let { "$it，${Fmt.relative(r.lastScanAt)}" }, if (r.writeNfo) "写回 NAS" else null).joinToString("；"),
                         leading = { ListIcon(Icons.Rounded.Folder) },
-                        trailing = {
-                            TextButton(onClick = { nav.open(LibraryNfoRoute(r.id)) }) { Text("写 NFO") }
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                        // 箭头属于整行：电视上「写 NFO」挪到行外，箭头还留在行里
+                        trailing = if (LocalIsTv.current) ({ Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) }) else null,
+                        actions = {
+                            TextButton(onClick = { nav.open(LibraryNfoRoute(r.id)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("写 NFO") }
+                            if (!LocalIsTv.current) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
                         },
                         onClick = { nav.open(LibrarySetupRoute(r.driveId, r.path)) },
                     )

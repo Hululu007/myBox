@@ -33,13 +33,10 @@ import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -78,6 +75,7 @@ import com.github.mytv.box.media.emby.EmbyServer
 import com.github.mytv.box.media.emby.EmbyUser
 import com.github.mytv.box.media.emby.QuickConnectState
 import com.github.mytv.box.media.emby.ServerKind
+import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.components.ShelfRow
 import com.github.mytv.box.ui.library.EmbyLoginRoute
 import com.github.mytv.box.ui.library.common.Fmt
@@ -306,11 +304,7 @@ fun EmbyLoginScreen(container: AppContainer, nav: Navigator, route: EmbyLoginRou
                         LibTextField(
                             password, { password = it; error = null }, label = { Text("密码") }, singleLine = true,
                             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                            trailingIcon = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showPassword) "隐藏密码" else "显示密码")
-                                }
-                            },
+                            actions = { RevealButton(showPassword, { showPassword = !showPassword }, "密码") },
                             isError = error != null,
                             supportingText = { Text(error ?: "没有密码的账号留空") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

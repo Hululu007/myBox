@@ -132,8 +132,9 @@ fun PushPanel(container: AppContainer, device: RemoteDevice, onResult: (String) 
         LibTextField(
             word, { word = it }, Modifier.fillMaxWidth(), placeholder = { Text("要搜的片名") }, singleLine = true,
             tvShape = RoundedCornerShape(28.dp),
-            trailingIcon = {
-                IconButton(::sendWord, enabled = word.isNotBlank()) {
+            actions = {
+                // 发送成功会清空输入框；电视上按钮不变灰，焦点才不会丢（空着按没有反应）
+                IconButton(::sendWord, enabled = word.isNotBlank() || LocalIsTv.current, modifier = Modifier.tvFocus(CircleShape)) {
                     Icon(Icons.AutoMirrored.Rounded.Send, "发送")
                 }
             },

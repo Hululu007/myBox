@@ -735,13 +735,25 @@ fun KeyHints(hints: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     }
 }
 
-/** 片尾的「接下来」提示：10 秒倒计时后自动播下一集，可取消。 */
+/**
+ * 片尾的「接下来」提示：10 秒倒计时后自动播下一集，可取消。电视上出现时焦点落在「立即播放」；
+ * [takeFocus] 和 [AutoChangeOverlay] 的一样：面板、功能行开着或正在拖进度时先不抢。
+ */
 @Composable
-fun AutoNextCard(nextName: String, secondsLeft: Int, onPlayNow: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun AutoNextCard(
+    nextName: String,
+    secondsLeft: Int,
+    onPlayNow: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    takeFocus: Boolean = true,
+) {
     val tv = LocalIsTv.current
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(takeFocus) { if (tv && takeFocus) runCatching { playFocus.requestFocus() } }
     val shape = RoundedCornerShape(if (tv) 18.dp else 24.dp)
     Surface(
-        if (tv) modifier else modifier.videoGlass(shape, VideoTint.Regular), shape = shape,
+        if (tv) modifier.keepFocusInside() else modifier.videoGlass(shape, VideoTint.Regular), shape = shape,
         color = if (tv) Color.Black.copy(alpha = .72f) else Color.Transparent, contentColor = OnVideo,
     ) {
         Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -752,7 +764,7 @@ fun AutoNextCard(nextName: String, secondsLeft: Int, onPlayNow: () -> Unit, onCa
             TextButton(onCancel, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消", color = OnVideo) }
             val playShape = RoundedCornerShape(if (tv) 12.dp else 20.dp)
             Surface(
-                onClick = onPlayNow, shape = playShape, modifier = Modifier.tvFocus(playShape),
+                onClick = onPlayNow, shape = playShape, modifier = Modifier.focusRequester(playFocus).tvFocus(playShape),
                 color = if (tv) MaterialTheme.colorScheme.primary else onVideoAccent(),
                 contentColor = if (tv || MaterialTheme.colorScheme.surface.luminance() < .5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
             ) {

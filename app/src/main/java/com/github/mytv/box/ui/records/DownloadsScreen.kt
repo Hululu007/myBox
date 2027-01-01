@@ -60,6 +60,8 @@ import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassIconButton
 import com.github.mytv.box.ui.components.MarqueeText
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.navigation.UrlPlayerRoute
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.glassSegment
@@ -107,7 +109,7 @@ fun canPlay(t: DownloadTask): Boolean = t.state == DownloadState.DONE || (t.kind
 fun DownloadsScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> Unit) {
     val tasks by container.downloads.tasks.collectAsStateWithLifecycle(null)
     val free = remember(tasks?.size) { container.downloads.freeSpace() }
-    var confirm by remember { mutableStateOf<DownloadTask?>(null) }
+    var confirm by remember { mutableStateOf<Pair<DownloadTask, () -> Unit>?>(null) }
     val tv = LocalIsTv.current
     val list = tasks.orEmpty()
     val active = list.count { it.state == DownloadState.RUNNING || it.state == DownloadState.QUEUED }
@@ -179,7 +181,7 @@ fun DownloadsScreen(container: AppContainer, open: (NavKey) -> Unit, back: () ->
                                 },
                                 onPause = { container.downloads.pause(t.id) },
                                 onResume = { container.downloads.resume(t.id) },
-                                onDelete = { confirm = t },
+                                onDelete = { confirm = t to { focusNeighbour(i, eps.size) } },
                             )
                         }
                     }
@@ -188,12 +190,12 @@ fun DownloadsScreen(container: AppContainer, open: (NavKey) -> Unit, back: () ->
         }
     }
 
-    confirm?.let { t ->
+    confirm?.let { (t, leaveRow) ->
         GlassAlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text("删除这一集？") },
             text = { Text("《${t.vodName}》${t.episodeName}，已下载的文件一起删除。") },
-            confirmButton = { TextButton(onClick = { container.downloads.delete(t.id); confirm = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") } },
+            confirmButton = { TextButton(onClick = { leaveRow(); container.downloads.delete(t.id); confirm = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") } },
             dismissButton = { TextButton(onClick = { confirm = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
@@ -219,18 +221,34 @@ private fun GroupHead(head: DownloadTask, size: Int, modifier: Modifier) {
     }
 }
 
-/** 一集：手机上是玻璃面板里的透明行，电视保持原来的卡片行。 */
+/** 一集：手机上是玻璃面板里的透明行，电视保持原来的卡片行，按钮在卡片右边。 */
 @Composable
-private fun TaskRow(t: DownloadTask, onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onDelete: () -> Unit) {
+private fun TaskRow(t: DownloadTask, onPlay: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onDelete: RowActionsScope.() -> Unit) {
     val c = MaterialTheme.colorScheme
     val tv = LocalIsTv.current
     val shape = RoundedCornerShape(14.dp)
     val playable = canPlay(t)
-    Surface(
+    val actions: @Composable RowActionsScope.() -> Unit = {
+        // 暂停 / 继续 / 重试是同一个按钮：按下后只换图标，焦点留在上面
+        if (t.state != DownloadState.DONE) {
+            val running = t.state == DownloadState.RUNNING || t.state == DownloadState.QUEUED
+            IconButton(onClick = if (running) onPause else onResume, modifier = Modifier.tvFocus(CircleShape)) {
+                when {
+                    running -> Icon(Icons.Rounded.Pause, "暂停")
+                    t.state == DownloadState.PAUSED -> Icon(Icons.Rounded.Download, "继续下载")
+                    else -> Icon(Icons.Rounded.Refresh, "重试")
+                }
+            }
+        }
+        if (playable) IconButton(onClick = onPlay, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.PlayArrow, "播放") }
+        else if (t.state == DownloadState.FAILED) Icon(Icons.Rounded.ErrorOutline, null, tint = c.error)
+        IconButton(onClick = { onDelete() }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Delete, "删除") }
+    }
+    RowWithActions(actions, if (tv) Modifier.padding(horizontal = 16.dp, vertical = 3.dp) else Modifier, actionsModifier = Modifier.padding(start = 8.dp)) { rowModifier, inside -> Surface(
         onClick = { if (playable) onPlay() else if (t.state == DownloadState.PAUSED || t.state == DownloadState.FAILED) onResume() else onPause() },
         shape = if (tv) shape else RectangleShape,
         color = if (tv) c.surfaceContainerLow else Color.Transparent,
-        modifier = if (tv) Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 3.dp).tvFocus(shape, 1.02f) else Modifier.fillMaxWidth(),
+        modifier = if (tv) rowModifier.tvFocus(shape, 1.02f) else rowModifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(start = if (tv) 14.dp else 20.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -243,17 +261,7 @@ private fun TaskRow(t: DownloadTask, onPlay: () -> Unit, onPause: () -> Unit, on
                     LinearWavyProgressIndicator(progress = { t.progress }, waveSpeed = downloadWave(t), modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(8.dp))
                 }
             }
-            when (t.state) {
-                DownloadState.RUNNING, DownloadState.QUEUED -> IconButton(onClick = onPause, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Pause, "暂停") }
-                DownloadState.PAUSED -> IconButton(onClick = onResume, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Download, "继续下载") }
-                DownloadState.FAILED -> IconButton(onClick = onResume, modifier = Modifier.tvFocus(CircleShape)) {
-                    Icon(Icons.Rounded.Refresh, "重试")
-                }
-                DownloadState.DONE -> Unit
-            }
-            if (playable) IconButton(onClick = onPlay, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.PlayArrow, "播放") }
-            else if (t.state == DownloadState.FAILED) Icon(Icons.Rounded.ErrorOutline, null, tint = c.error)
-            IconButton(onClick = onDelete, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Delete, "删除") }
+            inside?.invoke()
         }
-    }
+    } }
 }

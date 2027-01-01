@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -40,7 +41,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -177,7 +177,7 @@ fun ConfluxScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                     }
                 }
             } else {
-                items(snapshot.subscriptions, key = { it.url }) { sub ->
+                itemsIndexed(snapshot.subscriptions, key = { _, sub -> sub.url }) { i, sub ->
                     PanelBox {
                         GlassPanel {
                             PanelRow(
@@ -186,18 +186,20 @@ fun ConfluxScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                                 subtitle = subscriptionSubtitle(sub.url, sub.fetchedAt, sub.catalog?.packages?.size ?: 0, sub.failures),
                                 chevron = false,
                                 onClick = { vm.refreshSubscription(sub.url) },
-                                trailing = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Switch(
-                                            checked = sub.enabled,
-                                            onCheckedChange = { vm.setSubscriptionEnabled(sub.url, it) },
-                                        )
-                                        IconButton(onClick = { vm.refreshSubscription(sub.url) }) {
-                                            Icon(Icons.Rounded.Refresh, "刷新订阅")
-                                        }
-                                        IconButton(onClick = { vm.removeSubscription(sub.url) }) {
-                                            Icon(Icons.Rounded.Delete, "删除订阅")
-                                        }
+                                actions = {
+                                    Switch(
+                                        checked = sub.enabled,
+                                        onCheckedChange = { vm.setSubscriptionEnabled(sub.url, it) },
+                                        modifier = Modifier.tvFocus(RoundedCornerShape(50)),
+                                    )
+                                    IconButton(onClick = { vm.refreshSubscription(sub.url) }, modifier = Modifier.tvFocus(CircleShape)) {
+                                        Icon(Icons.Rounded.Refresh, "刷新订阅")
+                                    }
+                                    IconButton(
+                                        onClick = { focusNeighbour(i, snapshot.subscriptions.size); vm.removeSubscription(sub.url) },
+                                        modifier = Modifier.tvFocus(CircleShape),
+                                    ) {
+                                        Icon(Icons.Rounded.Delete, "删除订阅")
                                     }
                                 },
                             )

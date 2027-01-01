@@ -245,7 +245,8 @@ fun GlassPanel(
 
 /**
  * 玻璃面板里的一行（设计稿 `.app.v7 .li`）：60 dp 起，左边图标、中间标题与说明、右边数值与箭头。
- * [badge] 是右侧的红色徽标文字（例如「3 部有更新」）。
+ * [badge] 是右侧的红色徽标文字（例如「3 部有更新」）。[trailing] 只放看的东西；行可点、尾部又有能单独点的按钮时放进
+ * [actions]，电视上才走得到，见 [RowWithActions]。
  */
 @Composable
 fun PanelRow(
@@ -257,11 +258,12 @@ fun PanelRow(
     badge: String? = null,
     chevron: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowActionsScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
-) {
+) = RowWithActions(actions, modifier, actionsModifier = Modifier.padding(start = 4.dp, end = 20.dp)) { rowModifier, inside ->
     val c = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth()
+        rowModifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.panelRowFocus().clickable(onClick = onClick) else Modifier)
             .heightIn(min = Space.RowMin)
             .padding(horizontal = 20.dp, vertical = 10.dp),
@@ -280,6 +282,7 @@ fun PanelRow(
         }
         if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp), color = c.onSurfaceVariant, maxLines = 1)
         trailing?.invoke()
+        if (inside != null) Row(verticalAlignment = Alignment.CenterVertically) { inside() }
         if (chevron && onClick != null) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(20.dp), tint = c.onSurfaceVariant)
     }
 }

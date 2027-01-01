@@ -107,6 +107,8 @@ import com.github.mytv.box.ui.components.GlassGroupItem
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.mine.GlassSearchField
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
@@ -343,9 +345,18 @@ private fun SitesTab(
         }
         itemsIndexed(working, key = { _, e -> e.key }) { i, e ->
             var menu by remember { mutableStateOf(false) }
+            val switches: @Composable RowActionsScope.() -> Unit = {
+                val canSearch = e.site.searchable != 0 && e.supported
+                IconToggleButton(checked = e.searchable, onCheckedChange = { onSearch(e, it) }, enabled = canSearch, modifier = Modifier.tvFocus(CircleShape)) {
+                    Icon(if (e.searchable) Icons.Rounded.Search else Icons.Rounded.SearchOff, if (e.searchable) "参与搜索" else "不参与搜索", tint = if (e.searchable) c.primary else c.outline)
+                }
+                IconToggleButton(checked = !e.hidden, onCheckedChange = { onVisible(e, it) }, modifier = Modifier.tvFocus(CircleShape)) {
+                    Icon(if (e.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (e.hidden) "已隐藏" else "显示", tint = if (e.hidden) c.outline else c.primary)
+                }
+            }
             GlassGroupItem(i, working.size, Modifier.padding(horizontal = 16.dp), inset = false) { Box {
-                Row(
-                    Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(20.dp), 1.02f)
+                RowWithActions(switches) { rowModifier, inside -> Row(
+                    rowModifier.fillMaxWidth().tvFocus(RoundedCornerShape(20.dp), 1.02f)
                         .combinedClickable(onClick = { menu = true }, onLongClick = { menu = true })
                         .graphicsLayer {
                             translationY = if (dragKey == e.key) dragDelta else 0f
@@ -419,14 +430,8 @@ private fun SitesTab(
                         }
                     }
                     if (e.key in testing) LoadingIndicator(Modifier.size(24.dp))
-                    val canSearch = e.site.searchable != 0 && e.supported
-                    IconToggleButton(checked = e.searchable, onCheckedChange = { onSearch(e, it) }, enabled = canSearch) {
-                        Icon(if (e.searchable) Icons.Rounded.Search else Icons.Rounded.SearchOff, if (e.searchable) "参与搜索" else "不参与搜索", tint = if (e.searchable) c.primary else c.outline)
-                    }
-                    IconToggleButton(checked = !e.hidden, onCheckedChange = { onVisible(e, it) }) {
-                        Icon(if (e.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (e.hidden) "已隐藏" else "显示", tint = if (e.hidden) c.outline else c.primary)
-                    }
-                }
+                    inside?.invoke()
+                } }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; onPin(e) }, modifier = Modifier.menuFocus())
                     DropdownMenuItem(text = { Text("上移") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { menu = false; onMove(e, -1) }, modifier = Modifier.menuFocus())

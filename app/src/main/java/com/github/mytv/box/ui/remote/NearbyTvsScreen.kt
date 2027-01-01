@@ -91,6 +91,8 @@ import com.github.mytv.box.remote.control.PushUrl
 import com.github.mytv.box.remote.control.RemoteDevice
 import com.github.mytv.box.ui.cast.CastDiscovery
 import com.github.mytv.box.ui.components.BackButton
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.player.formatTime
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
@@ -192,7 +194,11 @@ fun NearbyTvsScreen(container: AppContainer, route: NearbyTvsRoute, open: (NavKe
                         "${k.host}，" + (if (state.searching) "正在试" else "没有响应") + (if (k.lastSeen > 0) " ${shortDate(k.lastSeen)}" else ""),
                         i, state.missing.size,
                         busy = connecting == k.address,
-                        trailing = { IconButton({ scope.launch { hub.settings.forget(k) } }) { Icon(Icons.Rounded.Close, "忘掉这台") } },
+                        actions = {
+                            IconButton({ focusNeighbour(i, state.missing.size); scope.launch { hub.settings.forget(k) } }, modifier = Modifier.tvFocus(CircleShape)) {
+                                Icon(Icons.Rounded.Close, "忘掉这台")
+                            }
+                        },
                     ) { connect(k.address) }
                 }
             }
@@ -280,12 +286,12 @@ private fun DeviceRow(
     index: Int,
     count: Int,
     busy: Boolean = false,
-    trailing: (@Composable () -> Unit)? = null,
+    actions: (@Composable RowActionsScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val tv = LocalIsTv.current
     val row: @Composable () -> Unit = {
-        ListItem(
+        RowWithActions(actions) { rowModifier, inside -> ListItem(
             leadingContent = {
                 if (tv) Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
                 else ListIcon(icon, content = MaterialTheme.colorScheme.primary)
@@ -294,11 +300,11 @@ private fun DeviceRow(
             supportingContent = { Text(subtitle) },
             trailingContent = {
                 if (busy) LoadingIndicator(Modifier.size(28.dp))
-                else trailing?.invoke() ?: Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
+                else inside?.invoke() ?: Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-            modifier = Modifier.rowFocus().clickable(enabled = !busy, onClick = onClick),
-        )
+            modifier = rowModifier.rowFocus().clickable(enabled = !busy, onClick = onClick),
+        ) }
     }
     // 电视：每台一张卡片；手机：同一组的设备拼成一张玻璃面板
     if (tv) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) { row() }

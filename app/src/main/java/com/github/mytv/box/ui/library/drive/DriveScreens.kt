@@ -50,8 +50,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -59,7 +57,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -120,6 +117,7 @@ import com.github.mytv.box.ui.library.common.EmptyHint
 import com.github.mytv.box.ui.library.common.Fmt
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.PageAction
+import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.library.common.FocusListRow
 import com.github.mytv.box.ui.library.common.GlassSegmented
 import com.github.mytv.box.ui.library.common.LibGroupItem
@@ -713,7 +711,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                         LibTextField(
                             password, { password = it; error = null }, label = { Text("密码") }, singleLine = true,
                             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                            trailingIcon = { IconButton(onClick = { showPassword = !showPassword }) { Icon(if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showPassword) "隐藏密码" else "显示密码") } },
+                            actions = { RevealButton(showPassword, { showPassword = !showPassword }, "密码") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = { connect() }),
                             modifier = Modifier.fillMaxWidth(),
@@ -936,7 +934,7 @@ fun DriveFormScreen(container: AppContainer, nav: Navigator, route: DriveFormRou
                     LibTextField(
                         password, { password = it; result = null }, label = { Text("密码") }, singleLine = true,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = { IconButton(onClick = { showPassword = !showPassword }) { Icon(if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showPassword) "隐藏密码" else "显示密码") } },
+                        actions = { RevealButton(showPassword, { showPassword = !showPassword }, "密码") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
                     )

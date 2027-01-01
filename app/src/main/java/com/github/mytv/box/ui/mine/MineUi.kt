@@ -19,11 +19,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -55,6 +53,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
+import com.github.mytv.box.ui.components.ClearButton
+import com.github.mytv.box.ui.components.RowActionsScope
+import com.github.mytv.box.ui.components.RowWithActions
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.GlassLevel
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.LocalReduceMotion
@@ -125,25 +127,21 @@ fun GlassSearchField(
     val c = MaterialTheme.colorScheme
     val tv = LocalIsTv.current
     val container = if (tv) c.surfaceContainerHigh else c.surfaceContainerHighest.copy(alpha = .46f)
-    TextField(
+    val clearable = value.isNotEmpty() || onClear != null
+    val clear: @Composable RowActionsScope.() -> Unit = { if (clearable) ClearButton("清除") { onValueChange(""); onClear?.invoke() } }
+    RowWithActions(clear.takeIf { tv || clearable }, modifier, actionsModifier = Modifier) { fieldModifier, inside -> TextField(
         value = value, onValueChange = onValueChange, singleLine = true,
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
-        trailingIcon = if (value.isNotEmpty() || onClear != null) {
-            {
-                IconButton(onClick = { onValueChange(""); onClear?.invoke() }) { Icon(Icons.Rounded.Close, "清除") }
-            }
-        } else {
-            null
-        },
+        trailingIcon = inside,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         shape = CircleShape,
         colors = TextFieldDefaults.colors(
             focusedContainerColor = container, unfocusedContainerColor = container, disabledContainerColor = container,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
         ),
-        modifier = modifier.fillMaxWidth().height(56.dp),
-    )
+        modifier = fieldModifier.fillMaxWidth().height(56.dp).then(if (tv) Modifier.tvDpadExit(right = true) else Modifier),
+    ) }
 }
 
 /** 日期分组标题（设计稿 `.b7-date`）：17 sp 粗体，右边一条细线延伸到页边。 */
