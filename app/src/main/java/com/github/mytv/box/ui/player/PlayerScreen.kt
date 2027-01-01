@@ -1602,8 +1602,9 @@ private fun PlayerContent(
             }
 
             toast?.let { (text, undo) ->
+                // 电视的控制条更高，低了会盖住播放按钮和时间
                 Pill(
-                    text, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = if (controls) 140.dp else 32.dp),
+                    text, Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = if (!controls) 32.dp else if (isTv) 180.dp else 140.dp),
                     action = if (undo != null) "撤销" else null, onAction = undo?.let { u -> { u(); toast = null } },
                 )
             }
