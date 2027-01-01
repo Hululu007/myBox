@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
@@ -182,9 +183,9 @@ fun StorageAccessPrompt(access: StorageAccess, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = { access.request(); onDismiss() }, Modifier.focusRequester(focus)) { Text("去授权") }
+            TextButton(onClick = { access.request(); onDismiss() }, Modifier.focusRequester(focus).tvFocus(RoundedCornerShape(50))) { Text("去授权") }
             if (tv) RequestTvFocus(focus, Unit)
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("暂不") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("暂不") } },
     )
 }

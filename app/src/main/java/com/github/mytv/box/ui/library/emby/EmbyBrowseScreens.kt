@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -148,6 +150,10 @@ import com.github.mytv.box.ui.library.common.horizontalGutter
 import com.github.mytv.box.ui.library.common.posterMinWidth
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.rememberLoadFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -287,7 +293,7 @@ fun EmbyLibraryScreen(container: AppContainer, nav: Navigator, route: EmbyLibrar
                         PageAction(Icons.AutoMirrored.Rounded.Sort, "排序", onClick = { sortOpen = true })
                         DropdownMenu(sortOpen, { sortOpen = false }) {
                             EmbySort.entries.forEach { s ->
-                                DropdownMenuItem(text = { Text(s.label) }, trailingIcon = { if (model.sort == s) Icon(Icons.Rounded.Check, null) }, onClick = { sortOpen = false; model.set(sort = s) })
+                                DropdownMenuItem(text = { Text(s.label) }, trailingIcon = { if (model.sort == s) Icon(Icons.Rounded.Check, null) }, onClick = { sortOpen = false; model.set(sort = s) }, modifier = Modifier.menuFocus())
                             }
                         }
                     }
@@ -298,22 +304,33 @@ fun EmbyLibraryScreen(container: AppContainer, nav: Navigator, route: EmbyLibrar
             val grid = rememberLazyGridState()
             val nearEnd by remember { derivedStateOf { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.items.size - 12 } == true } }
             LaunchedEffect(nearEnd) { if (nearEnd) model.more() }
+            val empty = state.items.isEmpty()
+            val follow = rememberLoadFocus(route, busy = empty && state.loading, failed = empty && state.error != null, count = state.items.size)
             Column(Modifier.fillMaxSize().padding(padding)) {
                 if (route.special == null) {
                     Row(Modifier.padding(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         EmbyFilter.entries.forEach { f ->
-                            FilterChip(
-                                model.filter == f, { model.set(filter = f) }, label = { Text(f.label) },
-                                leadingIcon = if (model.filter == f) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
-                                colors = glassChipColors(), border = glassChipBorder(model.filter == f),
-                            )
+                            ExactFocusSize {
+                                FilterChip(
+                                    model.filter == f, { model.set(filter = f) }, label = { Text(f.label) },
+                                    leadingIcon = if (model.filter == f) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
+                                    colors = glassChipColors(), border = glassChipBorder(model.filter == f),
+                                    modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                                )
+                            }
                         }
                     }
                 }
                 when {
-                    state.items.isEmpty() && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-                    state.items.isEmpty() && state.error != null -> MessageBox(Icons.Rounded.LiveTv, "加载失败", state.error, primary = "重试" to { model.reload() })
-                    state.items.isEmpty() -> MessageBox(Icons.Rounded.LiveTv, "这里没有内容", if (model.filter != EmbyFilter.All) "换个筛选条件试试" else null)
+                    empty && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        follow.Holder()
+                        LoadingIndicator()
+                    }
+                    empty && state.error != null -> MessageBox(
+                        Icons.Rounded.LiveTv, "加载失败", state.error, Modifier.focusRequester(follow.button),
+                        primary = "重试" to { follow.start(); model.reload() },
+                    )
+                    empty -> MessageBox(Icons.Rounded.LiveTv, "这里没有内容", if (model.filter != EmbyFilter.All) "换个筛选条件试试" else null)
                     else -> LazyVerticalGrid(
                         GridCells.Adaptive(posterMinWidth()),
                         state = grid,
@@ -322,7 +339,9 @@ fun EmbyLibraryScreen(container: AppContainer, nav: Navigator, route: EmbyLibrar
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        items(state.items, key = { it.id }) { item -> EmbyGridCard(item, client) { openItem(nav, account, item) } }
+                        itemsIndexed(state.items, key = { _, it -> it.id }) { i, item ->
+                            EmbyGridCard(item, client, if (i == 0) Modifier.focusRequester(follow.card) else Modifier) { openItem(nav, account, item) }
+                        }
                     }
                 }
             }
@@ -336,7 +355,7 @@ private fun openItem(nav: Navigator, account: EmbyAccount, item: EmbyItem) {
 }
 
 @Composable
-private fun EmbyGridCard(item: EmbyItem, client: EmbyClient, onClick: () -> Unit) {
+private fun EmbyGridCard(item: EmbyItem, client: EmbyClient, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val episode = item.type == EmbyItemTypes.EPISODE
     MediaPosterCard(
         title = if (episode) item.seriesName ?: item.name else item.name,
@@ -349,6 +368,7 @@ private fun EmbyGridCard(item: EmbyItem, client: EmbyClient, onClick: () -> Unit
         played = item.isPlayed,
         progress = item.playedPercent?.let { (it / 100).toFloat() },
         aspect = if (episode) 16f / 9f else 2f / 3f,
+        modifier = modifier,
         onClick = onClick,
     )
 }
@@ -563,29 +583,29 @@ private fun EmbyDetail(
                         )
                     }
                 } else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 12.dp)) {
-                    Button(onClick = { target?.let { play(it, EmbyPlayChoice()) } }, enabled = target != null, modifier = Modifier.focusRequester(focus)) {
+                    Button(onClick = { target?.let { play(it, EmbyPlayChoice()) } }, enabled = target != null, modifier = Modifier.focusRequester(focus).tvFocus(RoundedCornerShape(50))) {
                         Icon(Icons.Rounded.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
                         Text(primaryLabel)
                     }
                     if (resumeMs != null) {
-                        FilledTonalButton(onClick = { play(target, EmbyPlayChoice(startPositionMs = 0)) }) {
+                        FilledTonalButton(onClick = { play(target, EmbyPlayChoice(startPositionMs = 0)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Replay, null)
                             Spacer(Modifier.width(6.dp))
                             Text("从头播放")
                         }
                     }
                     if (target != null) {
-                        FilledTonalButton(onClick = { openSheet(target) }) {
+                        FilledTonalButton(onClick = { openSheet(target) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Tune, null)
                             Spacer(Modifier.width(6.dp))
                             Text("版本、音轨与字幕")
                         }
                     }
-                    FilledTonalIconToggleButton(checked = head.isPlayed, onCheckedChange = { model.toggle(head, played = it, onError = onError) }) {
+                    FilledTonalIconToggleButton(checked = head.isPlayed, onCheckedChange = { model.toggle(head, played = it, onError = onError) }, modifier = Modifier.tvFocus(CircleShape)) {
                         Icon(Icons.Rounded.DoneAll, if (head.isPlayed) "标为未看" else "标为已看")
                     }
-                    FilledTonalIconToggleButton(checked = head.isFavorite, onCheckedChange = { model.toggle(head, favorite = it, onError = onError) }) {
+                    FilledTonalIconToggleButton(checked = head.isFavorite, onCheckedChange = { model.toggle(head, favorite = it, onError = onError) }, modifier = Modifier.tvFocus(CircleShape)) {
                         Icon(if (head.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (head.isFavorite) "取消收藏" else "收藏")
                     }
                 }
@@ -625,13 +645,16 @@ private fun EmbyDetail(
                 LazyRow(contentPadding = PaddingValues(horizontal = gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(data.seasons, key = { "season" + it.id }) { season ->
                         val unplayed = season.userData?.unplayedItemCount ?: 0
-                        FilterChip(
-                            selected = season.id == seasonId,
-                            onClick = { model.selectSeason(data.series.id, season.id) },
-                            label = { Text(season.name + if (unplayed > 0) "  $unplayed 集未看" else "") },
-                            leadingIcon = if (unplayed == 0 && season.isPlayed) ({ Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp)) }) else null,
-                            colors = glassChipColors(), border = glassChipBorder(season.id == seasonId),
-                        )
+                        ExactFocusSize {
+                            FilterChip(
+                                selected = season.id == seasonId,
+                                onClick = { model.selectSeason(data.series.id, season.id) },
+                                label = { Text(season.name + if (unplayed > 0) "  $unplayed 集未看" else "") },
+                                leadingIcon = if (unplayed == 0 && season.isPlayed) ({ Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp)) }) else null,
+                                colors = glassChipColors(), border = glassChipBorder(season.id == seasonId),
+                                modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                            )
+                        }
                     }
                 }
             }
@@ -772,7 +795,7 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                                     .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
                             ),
                         ) {
-                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null)
+                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null, modifier = Modifier.tvFocus(CircleShape))
                             Column(Modifier.weight(1f)) {
                                 Text(v.label, style = MaterialTheme.typography.bodyLarge)
                                 Text(EmbyPlayer.describe(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -807,7 +830,7 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                     Button(
                         onClick = { onPlay(EmbyPlayChoice(mediaSourceId = chosen?.source?.id, audioStreamIndex = audio, subtitleStreamIndex = subtitle, maxBitrate = bitrate)) },
                         enabled = chosen?.playMethod != null,
-                        modifier = Modifier.fillMaxWidth().padding(top = if (tv) 12.dp else 16.dp).then(if (tv) Modifier else Modifier.height(52.dp)),
+                        modifier = Modifier.fillMaxWidth().padding(top = if (tv) 12.dp else 16.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50)),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null)
                         Spacer(Modifier.width(6.dp))
@@ -830,7 +853,7 @@ private fun Picker(label: String, value: String, options: List<Pair<Int, String>
             onClick = { if (options.isNotEmpty()) open = true },
         )
         DropdownMenu(open, { open = false }) {
-            options.forEach { (k, v) -> DropdownMenuItem(text = { Text(v) }, onClick = { open = false; onPick(k) }) }
+            options.forEach { (k, v) -> DropdownMenuItem(text = { Text(v) }, onClick = { open = false; onPick(k) }, modifier = Modifier.menuFocus()) }
         }
     }
 }
@@ -921,7 +944,7 @@ fun EmbyLiveScreen(container: AppContainer, nav: Navigator, route: EmbyLiveRoute
             }
         }
         error?.let { msg ->
-            GlassAlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }) { Text("知道了") } }, title = { Text("无法播放") }, text = { Text(msg) })
+            GlassAlertDialog(onDismissRequest = { error = null }, confirmButton = { TextButton(onClick = { error = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("知道了") } }, title = { Text("无法播放") }, text = { Text(msg) })
         }
     }
 }

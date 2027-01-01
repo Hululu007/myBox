@@ -120,6 +120,7 @@ import com.github.mytv.box.ui.library.common.phoneDp
 import com.github.mytv.box.ui.library.common.phoneGlass
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -220,7 +221,7 @@ fun LibrarySetupScreen(container: AppContainer, nav: Navigator, route: LibrarySe
                     )
                     if (tv) {
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            types.forEachIndexed { i, (t, label) -> SegmentedButton(type == t.name, { type = t.name }, SegmentedButtonDefaults.itemShape(i, types.size)) { Text(label) } }
+                            types.forEachIndexed { i, (t, label) -> SegmentedButton(type == t.name, { type = t.name }, SegmentedButtonDefaults.itemShape(i, types.size), modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(i, types.size))) { Text(label) } }
                         }
                     } else {
                         GlassSegmented(types.map { it.second }, types.indexOfFirst { it.first.name == type }.coerceAtLeast(0), { type = types[it].first.name }, Modifier.fillMaxWidth(), fill = true)
@@ -234,7 +235,7 @@ fun LibrarySetupScreen(container: AppContainer, nav: Navigator, route: LibrarySe
                         CheckRow(
                             "TMDB", if (hasTmdb == true) "补全海报、简介、演职员和评分" else "还没有填 TMDB 密钥，只按文件名和 NFO 认", useTmdb && hasTmdb == true, enabled = hasTmdb == true,
                         ) { useTmdb = it }
-                        if (hasTmdb == false) TextButton(onClick = { nav.open(LibrarySettingsRoute) }, modifier = Modifier.padding(start = phoneDp(70.dp))) { Text("去填 TMDB 密钥") }
+                        if (hasTmdb == false) TextButton(onClick = { nav.open(LibrarySettingsRoute) }, modifier = Modifier.padding(start = phoneDp(70.dp)).tvFocus(RoundedCornerShape(50))) { Text("去填 TMDB 密钥") }
                         LibDivider()
                         CheckRow("豆瓣", "中文简介、评分和主演；没有公开接口，每 3 秒最多查一次", useDouban) { useDouban = it }
                         LibDivider()
@@ -260,7 +261,7 @@ fun LibrarySetupScreen(container: AppContainer, nav: Navigator, route: LibrarySe
                             Text("以后自动刮削新文件", style = MaterialTheme.typography.bodyLarge)
                             Text("打开这个位置时检查；每天夜里再查一次", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(autoScan, { autoScan = it })
+                        Switch(autoScan, { autoScan = it }, modifier = Modifier.tvFocus(RoundedCornerShape(50)))
                     }
                     Button(
                         onClick = {
@@ -274,14 +275,14 @@ fun LibrarySetupScreen(container: AppContainer, nav: Navigator, route: LibrarySe
                                 nav.replace(LibraryScanRoute(id))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp).then(if (tv) Modifier else Modifier.height(56.dp)),
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp).then(if (tv) Modifier else Modifier.height(56.dp)).tvFocus(RoundedCornerShape(50)),
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, null)
                         Spacer(Modifier.width(6.dp))
                         Text(if (existing != null) "保存并重新刮削" else if (found > 0) "开始刮削 $found 个视频" else "开始刮削")
                     }
                     if (existing != null) {
-                        TextButton(onClick = { removing = true }) {
+                        TextButton(onClick = { removing = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Delete, null)
                             Spacer(Modifier.width(6.dp))
                             Text("不再作为影视库")
@@ -300,9 +301,9 @@ fun LibrarySetupScreen(container: AppContainer, nav: Navigator, route: LibrarySe
                 TextButton(onClick = {
                     removing = false
                     scope.launch { existing?.let { repo.removeRoot(it.id, removeItems = true) }; nav.back() }
-                }) { Text("移除") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("移除") }
             },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { removing = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -404,15 +405,15 @@ fun LibraryScanScreen(container: AppContainer, nav: Navigator, route: LibrarySca
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
                         if (unmatched.isNotEmpty()) {
-                            FilledTonalButton(onClick = { nav.open(LibraryMatchRoute(unmatched.first().id)) }) {
+                            FilledTonalButton(onClick = { nav.open(LibraryMatchRoute(unmatched.first().id)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                                 Icon(Icons.Rounded.Checklist, null)
                                 Spacer(Modifier.width(6.dp))
                                 Text("处理 ${unmatched.size} 个待确认")
                             }
                         }
                         if (!running) {
-                            TextButton(onClick = { nav.open(LibraryWallRoute(route.rootId, root?.name ?: "影视库")) }) { Text("查看影视库") }
-                            TextButton(onClick = { root?.let { nav.open(LibrarySetupRoute(it.driveId, it.path)) } }) { Text("设置") }
+                            TextButton(onClick = { nav.open(LibraryWallRoute(route.rootId, root?.name ?: "影视库")) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("查看影视库") }
+                            TextButton(onClick = { root?.let { nav.open(LibrarySetupRoute(it.driveId, it.path)) } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("设置") }
                         }
                     }
                 }
@@ -520,7 +521,7 @@ fun LibraryNfoScreen(container: AppContainer, nav: Navigator, route: LibraryNfoR
                     done?.let { Text("写好了 $it 部。以后刮削到新影片也会一起写。", color = MaterialTheme.colorScheme.primary) }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        TextButton(onClick = nav::back) { Text(if (done != null) "完成" else "先不写") }
+                        TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(if (done != null) "完成" else "先不写") }
                         if (done == null) {
                             Button(
                                 onClick = {
@@ -533,6 +534,7 @@ fun LibraryNfoScreen(container: AppContainer, nav: Navigator, route: LibraryNfoR
                                     }
                                 },
                                 enabled = plan0.unwritable == null && plan0.itemCount > 0 && progress == null,
+                                modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                             ) { Text("写入 ${plan0.itemCount} 部") }
                         }
                     }
@@ -658,6 +660,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                                 }
                             },
                             enabled = !testing && config().hasCredentials,
+                            modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         ) {
                             if (testing) LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null)
                             Spacer(Modifier.width(6.dp))
@@ -668,7 +671,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                                 settings.setTmdb(key.orEmpty(), token, language, apiBase, imageBase)
                                 saved = true
                             }
-                        }) { Text(if (saved) "已保存" else "保存") }
+                        }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(if (saved) "已保存" else "保存") }
                     }
 
                     SectionTitle("数据源")
@@ -736,7 +739,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                         supportingText = { Text("文件名或文件夹名里有这些词的不参加刮削，逗号分开。样片、预告、花絮默认就会跳过。") },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    if (ignore != p.ignoreWords) TextButton(onClick = { scope.launch { settings.setIgnoreWords(ignore.trim()) } }) { Text("保存忽略词") }
+                    if (ignore != p.ignoreWords) TextButton(onClick = { scope.launch { settings.setIgnoreWords(ignore.trim()) } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存忽略词") }
                 }
             }
             item { SectionTitle(if (rules.isEmpty()) "记住的规则：还没有" else "记住的规则 ${rules.size} 条") }
@@ -780,6 +783,6 @@ private fun SwitchRow(title: String, subtitle: String, checked: Boolean, enabled
             Text(title, style = MaterialTheme.typography.bodyLarge, color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked, onChange, enabled = enabled)
+        Switch(checked, onChange, enabled = enabled, modifier = Modifier.tvFocus(RoundedCornerShape(50)))
     }
 }

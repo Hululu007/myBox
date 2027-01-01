@@ -92,6 +92,7 @@ import com.github.mytv.box.remote.control.RemoteDevice
 import com.github.mytv.box.ui.cast.CastDiscovery
 import com.github.mytv.box.ui.components.BackButton
 import com.github.mytv.box.ui.player.formatTime
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
 
 /**
@@ -166,7 +167,7 @@ fun NearbyTvsScreen(container: AppContainer, route: NearbyTvsRoute, open: (NavKe
                                 Text("点一台电视，把这个链接推过去", style = MaterialTheme.typography.titleSmall)
                                 Text(PushUrl.parse(url).first, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                            IconButton({ pushUrl = null }) { Icon(Icons.Rounded.Close, "不推了") }
+                            IconButton({ pushUrl = null }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Close, "不推了") }
                         }
                     }
                 }
@@ -204,7 +205,7 @@ fun NearbyTvsScreen(container: AppContainer, route: NearbyTvsRoute, open: (NavKe
                         keyboardActions = KeyboardActions(onGo = { connect(manual) }),
                         tvShape = RoundedCornerShape(28.dp),
                     )
-                    FilledIconButton({ connect(manual) }, Modifier.padding(start = 8.dp), enabled = manual.isNotBlank() && connecting == null) {
+                    FilledIconButton({ connect(manual) }, Modifier.padding(start = 8.dp).tvFocus(CircleShape), enabled = manual.isNotBlank() && connecting == null) {
                         Icon(Icons.Rounded.Add, "连接")
                     }
                 }
@@ -223,7 +224,7 @@ fun NearbyTvsScreen(container: AppContainer, route: NearbyTvsRoute, open: (NavKe
                 TopAppBar(
                     title = { Text("附近的电视") },
                     navigationIcon = { BackButton(back) },
-                    actions = { IconButton({ round++ }, enabled = !state.searching) { Icon(Icons.Rounded.Refresh, "重新扫描") } },
+                    actions = { IconButton({ round++ }, enabled = !state.searching, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Refresh, "重新扫描") } },
                 )
             },
             snackbarHost = { SnackbarHost(snackbar) },
@@ -362,7 +363,7 @@ fun DeviceSheet(container: AppContainer, device: RemoteDevice, onDismiss: () -> 
                                     if (device.isMyBox) open(RemoteControlRoute(device.host, device.port, device.info?.name))
                                 }
                             }
-                        }, enabled = !busy) { Text("推送") }
+                        }, enabled = !busy, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("推送") }
                     },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 )

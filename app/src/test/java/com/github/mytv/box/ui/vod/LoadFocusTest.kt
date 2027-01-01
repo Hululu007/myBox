@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,6 +59,7 @@ class LoadFocusTest {
 
     private var phase by mutableStateOf(Phase.Failed)
     private var hasItems by mutableStateOf(true)
+    private var fullPage = false
 
     @Test
     fun loadedHandsFocusToFirstCard() {
@@ -76,6 +79,18 @@ class LoadFocusTest {
 
     @Test
     fun failedAgainReturnsFocusToButton() {
+        retry()
+        show(Phase.Failed)
+        compose.onNode(isFocused()).assert(hasText("重试"))
+        press()
+        show(Phase.Loaded)
+        compose.onNodeWithTag("site 0").assertIsFocused()
+    }
+
+    /** 整页错误有两个按钮：又失败时焦点回到「重试」，不是下面更宽的次要按钮。 */
+    @Test
+    fun failedAgainReturnsFocusToPrimaryButton() {
+        fullPage = true
         retry()
         show(Phase.Failed)
         compose.onNode(isFocused()).assert(hasText("重试"))
@@ -137,6 +152,11 @@ class LoadFocusTest {
                     val follow = rememberLoadFocus("site", busy = phase == Phase.Loading, failed = phase == Phase.Failed, count = 1)
                     if (phase == Phase.Loading) {
                         Box(Modifier.fillMaxSize()) { follow.Holder() }
+                    } else if (phase == Phase.Failed && fullPage) {
+                        EmptyState(
+                            Icons.Rounded.CloudOff, "没加载出来", primary = "重试" to { follow.start(); phase = Phase.Loading },
+                            secondary = "试试其他站点" to {}, primaryModifier = Modifier.focusRequester(follow.button),
+                        )
                     } else {
                         LazyColumn(Modifier.focusRequester(follow.area).fillMaxSize()) {
                             if (phase == Phase.Failed) item {

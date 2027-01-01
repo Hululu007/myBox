@@ -392,7 +392,7 @@ fun GlassGroupItem(index: Int, count: Int, modifier: Modifier = Modifier, divide
 @Composable
 fun PageAction(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (LocalIsTv.current) {
-        IconButton(onClick = onClick, modifier = modifier) { Icon(icon, contentDescription) }
+        IconButton(onClick = onClick, modifier = modifier.tvFocus(CircleShape)) { Icon(icon, contentDescription) }
     } else {
         GlassIconButton(icon, contentDescription, onClick = onClick, modifier = modifier.padding(horizontal = 4.dp))
     }
@@ -460,14 +460,15 @@ val GlassFieldShape = RoundedCornerShape(22.dp)
 
 /**
  * 底部面板（设计稿 `.sheet.glass.thick`）：面板在独立窗口里，Haze 取不到下面的内容，
- * 手机上是实心面板色（见 sheetGlassColor）、32 dp 圆角；电视保持默认的实心面板。
+ * 手机上是实心面板色（见 sheetGlassColor）、32 dp 圆角；电视保持默认的实心面板，一次展开到底，也没有拖动手柄：
+ * 手柄只对手指有用，却会先抢到焦点，而且只有一层很淡的底色，看起来像焦点丢了。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GlassBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
-    sheetState: SheetState = rememberModalBottomSheetState(),
+    sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = LocalIsTv.current),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tv = LocalIsTv.current
@@ -479,6 +480,10 @@ fun GlassBottomSheet(
         containerColor = if (tv) BottomSheetDefaults.ContainerColor else glassDialogColor(),
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = if (tv) BottomSheetDefaults.ScrimColor else Color.Black.copy(alpha = .36f),
-        content = content,
+        dragHandle = if (tv) null else ({ BottomSheetDefaults.DragHandle() }),
+        content = {
+            if (tv) Spacer(Modifier.height(24.dp))
+            content()
+        },
     )
 }

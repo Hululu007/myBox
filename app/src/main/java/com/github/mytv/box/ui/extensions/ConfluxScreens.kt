@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -61,6 +62,7 @@ import com.github.mytv.box.ui.navigation.ConfluxInstanceRoute
 import com.github.mytv.box.ui.navigation.ConfluxPackageRoute
 import com.github.mytv.box.ui.navigation.ConfluxParamsRoute
 import com.github.mytv.box.ui.theme.Space
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonElement
 import java.text.SimpleDateFormat
@@ -450,6 +452,7 @@ private fun ExtensionPanel(
                         Switch(
                             checked = record.isEnabled(ext),
                             onCheckedChange = { vm.setEnabled(record.id, record.extensionKey(ext), it) },
+                            modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         )
                     },
                 )
@@ -535,7 +538,7 @@ fun ConfluxInstanceScreen(
                 TextButton(onClick = {
                     vm.saveInstance(record.id, ext.id, existing?.id, title, values)
                     back()
-                }) { Text("保存") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
             },
         ) { padding ->
             LazyColumn(
@@ -622,7 +625,7 @@ fun ConfluxParamsScreen(
                 TextButton(onClick = {
                     vm.setExtensionParams(record.id, "${ext.type}/${ext.id}", values)
                     back()
-                }) { Text("保存") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
             },
         ) { padding ->
             LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 32.dp)) {

@@ -15,6 +15,7 @@ import com.github.mytv.box.ui.library.common.ListIcon
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.rowFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -183,8 +185,8 @@ fun InputDialog(
                 warning?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { Button({ onConfirm(text.trim(), extra.trim()) }, enabled = text.isNotBlank()) { Text(confirm) } },
-        dismissButton = { TextButton(onDismiss) { Text("取消") } },
+        confirmButton = { Button({ onConfirm(text.trim(), extra.trim()) }, enabled = text.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(confirm) } },
+        dismissButton = { TextButton(onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 

@@ -234,9 +234,9 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
                         container.backup.clearHistory(withProgress)
                         snackbar.showSnackbar("已清空观看历史")
                     }
-                }) { Text("清空") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清空") }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 
@@ -266,9 +266,9 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
                         busy = null
                         snackbar.showSnackbar(msg)
                     }
-                }) { Text("恢复") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("恢复") }
             },
-            dismissButton = { TextButton(onClick = { pendingRestore = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { pendingRestore = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }

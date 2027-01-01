@@ -114,6 +114,7 @@ fun TvNavigationScreen(container: AppContainer, back: () -> Unit) {
                                     checked = !item.hidden,
                                     onCheckedChange = { visible -> update { TvNavLayout.setHidden(it, destination, !visible) } },
                                     enabled = destination.canHide,
+                                    modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                                 )
                             }
                         },

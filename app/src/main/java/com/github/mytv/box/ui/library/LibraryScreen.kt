@@ -35,6 +35,7 @@ import com.github.mytv.box.ui.library.scrape.LibraryMenuItems
 import com.github.mytv.box.ui.library.scrape.LibraryWall
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.menuFocus
 import kotlinx.coroutines.launch
 
 private enum class Segment(val key: String, val label: String) {
@@ -84,7 +85,7 @@ fun LibraryScreen(container: AppContainer, nav: Navigator) {
                 // 设计稿 S16：顶部是「媒体服务器 | NAS、网盘与本地」页签，S21 再加「影视库」
                 PrimaryScrollableTabRow(selectedTabIndex = current.ordinal, edgePadding = horizontalGutter(), containerColor = Color.Transparent) {
                     Segment.entries.forEach { s ->
-                        Tab(selected = s == current, onClick = { select(s) }, text = { Text(s.label, maxLines = 1) })
+                        Tab(selected = s == current, onClick = { select(s) }, text = { Text(s.label, maxLines = 1) }, modifier = Modifier.menuFocus())
                     }
                 }
             } else {

@@ -93,6 +93,9 @@ import com.github.mytv.box.ui.library.common.isTwoPane
 import com.github.mytv.box.ui.library.common.posterMinWidth
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -247,7 +250,7 @@ fun LibraryWall(
                 "在「NAS、网盘与本地」里打开放电影、剧集的文件夹，右上角菜单里选「整理成影视库」。myBox 从文件名和已有的 NFO 认出影片，填了 TMDB 密钥还能补全海报和简介。",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(max = 520.dp).padding(top = 8.dp),
             )
-            if (onGoDrives != null) FilledTonalButton(onClick = onGoDrives, modifier = Modifier.padding(top = 16.dp)) { Text("去选文件夹") }
+            if (onGoDrives != null) FilledTonalButton(onClick = onGoDrives, modifier = Modifier.padding(top = 16.dp).tvFocus(RoundedCornerShape(50))) { Text("去选文件夹") }
         }
         return
     }
@@ -273,7 +276,7 @@ fun LibraryWall(
                                 if (s.total > 0) "正在刮削「${s.title}」，${s.done} / ${s.total}，已认出 ${s.matched} 个" else "正在查找「${s.title}」里的视频…",
                                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
                             )
-                            TextButton(onClick = { nav.open(LibraryScanRoute(s.rootId)) }) { Text("查看") }
+                            TextButton(onClick = { nav.open(LibraryScanRoute(s.rootId)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("查看") }
                         }
                         LinearProgressIndicator(progress = { if (s.total > 0) s.done.toFloat() / s.total else 0f }, modifier = Modifier.fillMaxWidth())
                     }
@@ -290,18 +293,23 @@ fun LibraryWall(
                         WallCategory.Animation -> counts.animation
                         WallCategory.Other -> counts.other
                     }
-                    FilterChip(category == c, { model.category.value = c; selected = null }, label = { Text("${c.label} $n") }, colors = glassChipColors(), border = glassChipBorder(category == c))
+                    ExactFocusSize {
+                        FilterChip(category == c, { model.category.value = c; selected = null }, label = { Text("${c.label} $n") }, colors = glassChipColors(), border = glassChipBorder(category == c), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                    }
                 }
                 if (counts.unmatched > 0) {
                     item {
-                        AssistChip(
-                            onClick = { nav.open(LibraryUnmatchedRoute) },
-                            label = { Text("待确认") },
-                            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Help, null, Modifier.size(18.dp)) },
-                            trailingIcon = { Badge { Text(counts.unmatched.toString()) } },
-                            colors = glassAssistChipColors(),
-                            border = glassAssistChipBorder(),
-                        )
+                        ExactFocusSize {
+                            AssistChip(
+                                onClick = { nav.open(LibraryUnmatchedRoute) },
+                                label = { Text("待确认") },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Help, null, Modifier.size(18.dp)) },
+                                trailingIcon = { Badge { Text(counts.unmatched.toString()) } },
+                                colors = glassAssistChipColors(),
+                                border = glassAssistChipBorder(),
+                                modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                            )
+                        }
                     }
                 }
             }
@@ -310,21 +318,24 @@ fun LibraryWall(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 items(WallFilter.entries.size) { i ->
                     val f = WallFilter.entries[i]
-                    FilterChip(
-                        filter == f, { model.setFilter(f) }, label = { Text(f.label) },
-                        leadingIcon = if (filter == f) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
-                        colors = glassChipColors(), border = glassChipBorder(filter == f),
-                    )
+                    ExactFocusSize {
+                        FilterChip(
+                            filter == f, { model.setFilter(f) }, label = { Text(f.label) },
+                            leadingIcon = if (filter == f) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
+                            colors = glassChipColors(), border = glassChipBorder(filter == f),
+                            modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                        )
+                    }
                 }
                 item {
                     Box {
-                        TextButton(onClick = { sortOpen = true }) {
+                        TextButton(onClick = { sortOpen = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.AutoMirrored.Rounded.Sort, null)
                             Spacer(Modifier.width(4.dp))
                             Text(sort.label)
                         }
                         DropdownMenu(sortOpen, { sortOpen = false }) {
-                            WallSort.entries.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, trailingIcon = { if (s == sort) Icon(Icons.Rounded.Check, null) }, onClick = { sortOpen = false; model.sort.value = s }) }
+                            WallSort.entries.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, trailingIcon = { if (s == sort) Icon(Icons.Rounded.Check, null) }, onClick = { sortOpen = false; model.sort.value = s }, modifier = Modifier.menuFocus()) }
                         }
                     }
                 }
@@ -460,11 +471,11 @@ fun LibraryWallScreen(container: AppContainer, nav: Navigator, rootId: String?, 
 @Composable
 fun LibraryMenuItems(container: AppContainer, nav: Navigator, root: LibraryRootEntity?, onDone: () -> Unit) {
     if (root != null) {
-        DropdownMenuItem(text = { Text("检查新文件") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDone(); container.media.library.scan(root.id); nav.open(LibraryScanRoute(root.id)) })
-        DropdownMenuItem(text = { Text("全部重新刮削") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, onClick = { onDone(); container.media.library.scan(root.id, force = true); nav.open(LibraryScanRoute(root.id)) })
-        DropdownMenuItem(text = { Text("把信息写到 NAS 上") }, leadingIcon = { Icon(Icons.Rounded.UploadFile, null) }, onClick = { onDone(); nav.open(LibraryNfoRoute(root.id)) })
+        DropdownMenuItem(text = { Text("检查新文件") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDone(); container.media.library.scan(root.id); nav.open(LibraryScanRoute(root.id)) }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("全部重新刮削") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, onClick = { onDone(); container.media.library.scan(root.id, force = true); nav.open(LibraryScanRoute(root.id)) }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("把信息写到 NAS 上") }, leadingIcon = { Icon(Icons.Rounded.UploadFile, null) }, onClick = { onDone(); nav.open(LibraryNfoRoute(root.id)) }, modifier = Modifier.menuFocus())
     } else {
-        DropdownMenuItem(text = { Text("检查全部位置的新文件") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDone(); container.appScope.launch { container.media.library.scanAll(onlyAuto = false) } })
+        DropdownMenuItem(text = { Text("检查全部位置的新文件") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDone(); container.appScope.launch { container.media.library.scanAll(onlyAuto = false) } }, modifier = Modifier.menuFocus())
     }
-    DropdownMenuItem(text = { Text("刮削设置") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) }, onClick = { onDone(); nav.open(LibrarySettingsRoute) })
+    DropdownMenuItem(text = { Text("刮削设置") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) }, onClick = { onDone(); nav.open(LibrarySettingsRoute) }, modifier = Modifier.menuFocus())
 }

@@ -181,6 +181,7 @@ fun NetdiskScreen(container: AppContainer, back: () -> Unit) {
                             Switch(
                                 checked = state.syncOnSave,
                                 onCheckedChange = { container.netdisk.setSyncOnSave(it) },
+                                modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                             )
                         },
                     )
@@ -404,9 +405,9 @@ private fun LoginDialog(
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             val links = auth.appLinks(current)
                             if (links.isNotEmpty()) {
-                                TextButton(onClick = { openFirst(context, links) }) { Text("打开 App") }
+                                TextButton(onClick = { openFirst(context, links) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("打开 App") }
                             }
-                            TextButton(onClick = { generation++ }) {
+                            TextButton(onClick = { generation++ }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                                 Icon(Icons.Rounded.Refresh, null, Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("刷新")
@@ -416,8 +417,8 @@ private fun LoginDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
-        dismissButton = { TextButton(onClick = onCookie, enabled = !saving) { Text("改用 Cookie") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") } },
+        dismissButton = { TextButton(onClick = onCookie, enabled = !saving, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("改用 Cookie") } },
     )
 }
 
@@ -491,6 +492,7 @@ private fun CookieDialog(
                             .onFailure { busy = false; error = it.message ?: "保存失败" }
                     }
                 },
+                modifier = Modifier.tvFocus(RoundedCornerShape(50)),
             ) { Text(if (busy) "保存中…" else "保存") }
         },
         dismissButton = {
@@ -506,9 +508,10 @@ private fun CookieDialog(
                                 onDone("已清除 ${drive.title} 的凭据")
                             }
                         },
+                        modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                     ) { Text("清除凭据", color = MaterialTheme.colorScheme.error) }
                 }
-                TextButton(onClick = onDismiss) { Text("取消") }
+                TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
             }
         },
     )
@@ -537,7 +540,7 @@ private fun CookiePickerDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") } },
     )
 }
 
@@ -577,8 +580,8 @@ private fun OrderDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(order) }) { Text("保存") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { onSave(order) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 

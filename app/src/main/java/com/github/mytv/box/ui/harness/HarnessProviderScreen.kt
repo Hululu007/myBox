@@ -585,9 +585,9 @@ private fun ProviderForm(
                 TextButton(onClick = {
                     confirmDelete = false
                     onDelete()
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }

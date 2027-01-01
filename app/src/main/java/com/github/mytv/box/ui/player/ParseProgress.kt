@@ -67,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.toShape
 import androidx.compose.ui.unit.sp
+import com.github.mytv.box.ui.vod.tvFocus
 
 // ---------------------------------------------------------------------------------------------
 // S11 的三屏：解析进行中（状态 + 逐步清单）、网页嗅探（清单 + 嗅探卡片）、全部失败（结论 + 每步结果 + 下一步）。
@@ -75,7 +76,7 @@ import androidx.compose.ui.unit.sp
 
 private val Dim = Color.White.copy(alpha = .62f)
 
-/** 解析 / 嗅探进行中。[sniffer] 是嗅探卡片（NeedsSniff 时传）。 */
+/** 解析 / 嗅探进行中。[sniffer] 是嗅探卡片（NeedsSniff 时传）；[takeFocus] 同 [AutoChangeOverlay]。 */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ParseProgressView(
@@ -87,6 +88,7 @@ fun ParseProgressView(
     onSwitchLine: (() -> Unit)?,
     onSwitchSource: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    takeFocus: Boolean = true,
     sniffer: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val tv = LocalIsTv.current
@@ -104,7 +106,7 @@ fun ParseProgressView(
 
     if (tv) {
         val skipFocus = remember { FocusRequester() }
-        LaunchedEffect(Unit) { runCatching { skipFocus.requestFocus() } }
+        LaunchedEffect(takeFocus) { if (takeFocus) runCatching { skipFocus.requestFocus() } }
         Column(modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.Bottom) {
             Text(
                 "$title，第 ${(steps.indexOf(running).takeIf { it >= 0 } ?: current) + 1} 步，共 ${steps.size} 步　已用 ${(now - started) / 1000} 秒",
@@ -135,12 +137,12 @@ fun ParseProgressView(
             }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onSkip, Modifier.focusRequester(skipFocus)) {
+                FilledTonalButton(onSkip, Modifier.focusRequester(skipFocus).tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.Rounded.SkipNext, null)
                     Text("跳过这一步", Modifier.padding(start = 6.dp))
                 }
-                onSwitchLine?.let { OutlinedButton(it) { Icon(Icons.Rounded.AltRoute, null); Text("换线路", Modifier.padding(start = 6.dp), color = Color.White) } }
-                onSwitchSource?.let { OutlinedButton(it) { Icon(Icons.Rounded.SwapHoriz, null); Text("换源", Modifier.padding(start = 6.dp), color = Color.White) } }
+                onSwitchLine?.let { OutlinedButton(it, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Icon(Icons.Rounded.AltRoute, null); Text("换线路", Modifier.padding(start = 6.dp), color = Color.White) } }
+                onSwitchSource?.let { OutlinedButton(it, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Icon(Icons.Rounded.SwapHoriz, null); Text("换源", Modifier.padding(start = 6.dp), color = Color.White) } }
                 Spacer(Modifier.weight(1f))
                 Text("OK 执行　返回 取消播放", color = Dim, style = MaterialTheme.typography.labelMedium)
             }
@@ -268,10 +270,11 @@ fun PlaybackFailedView(
     onCopyDiagnostics: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    takeFocus: Boolean = true,
 ) {
     val tv = LocalIsTv.current
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (tv) runCatching { first.requestFocus() } }
+    LaunchedEffect(takeFocus) { if (tv && takeFocus) runCatching { first.requestFocus() } }
     Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = .86f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 48.dp),
@@ -316,7 +319,7 @@ fun PlaybackFailedView(
                 val shape = RoundedCornerShape(if (tv) 16.dp else 22.dp)
                 Surface(
                     onClick = a.onClick,
-                    modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier)
+                    modifier = Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(first) else Modifier).tvFocus(shape, 1.02f)
                         .then(if (tv || a.primary) Modifier else Modifier.border(1.dp, Color.White.copy(alpha = .1f), shape)),
                     shape = shape,
                     color = if (a.primary) MaterialTheme.colorScheme.primaryContainer else Color.White.copy(alpha = if (tv) .08f else .12f),
@@ -333,17 +336,17 @@ fun PlaybackFailedView(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onRetry, modifier = if (actions.isEmpty()) Modifier.focusRequester(first) else Modifier) {
+                TextButton(onRetry, modifier = (if (actions.isEmpty()) Modifier.focusRequester(first) else Modifier).tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.Rounded.Refresh, null, tint = Color.White)
                     Text("再试一次", Modifier.padding(start = 6.dp), color = Color.White)
                 }
                 if (failed.diagnostics.isNotBlank()) {
-                    TextButton(onCopyDiagnostics) {
+                    TextButton(onCopyDiagnostics, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                         Icon(Icons.Rounded.ContentCopy, null, tint = Color.White)
                         Text("复制诊断信息", Modifier.padding(start = 6.dp), color = Color.White)
                     }
                 }
-                TextButton(onBack) {
+                TextButton(onBack, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
                     Text("返回", Modifier.padding(start = 6.dp), color = Color.White)
                 }

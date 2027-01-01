@@ -49,6 +49,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -92,6 +93,9 @@ import com.github.mytv.box.ui.library.common.horizontalGutter
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.rememberLoadFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import java.time.Instant
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -253,13 +257,13 @@ fun EmbyHomeSection(container: AppContainer, nav: Navigator, bottomPadding: Dp =
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     FilledTonalButton(
                         onClick = { scope.launch { container.media.emby.select(a.id) } },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).tvFocus(RoundedCornerShape(50)),
                     ) {
                         Text("${a.server.name} · ${a.userName}")
                     }
                 }
             }
-            TextButton(onClick = { nav.open(EmbyAddServerRoute) }) { Text("添加服务器") }
+            TextButton(onClick = { nav.open(EmbyAddServerRoute) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("添加服务器") }
         }
         return
     }
@@ -288,17 +292,22 @@ fun EmbyHomeSection(container: AppContainer, nav: Navigator, bottomPadding: Dp =
             }
             PageAction(Icons.Rounded.Refresh, "刷新", onClick = { model.refresh() })
         }
+        val follow = rememberLoadFocus(account.id, busy = state is Load.Loading, failed = state is Load.Failed, count = if (state is Load.Ready && client != null) 1 else 0)
         when (val s = state) {
-            Load.Loading -> Box(Modifier.fillMaxSize().padding(bottom = bottomPadding), contentAlignment = Alignment.Center) { LoadingIndicator() }
+            Load.Loading -> Box(Modifier.fillMaxSize().padding(bottom = bottomPadding), contentAlignment = Alignment.Center) {
+                follow.Holder()
+                LoadingIndicator()
+            }
             is Load.Failed -> MessageBox(
                 Icons.Rounded.Dns,
                 if (s.kind == MediaErrorKind.Unauthorized) "登录已失效" else "连不上 ${account.server.name}",
                 s.message,
                 modifier = Modifier.padding(bottom = bottomPadding),
-                primary = if (s.kind == MediaErrorKind.Unauthorized) "重新登录" to { nav.open(loginRoute(account)) } else "重试" to { model.refresh() },
+                primary = if (s.kind == MediaErrorKind.Unauthorized) "重新登录" to { nav.open(loginRoute(account)) } else "重试" to { follow.start(); model.refresh() },
                 secondary = "添加其他服务器" to { nav.open(EmbyAddServerRoute) },
+                primaryModifier = Modifier.focusRequester(follow.button),
             )
-            is Load.Ready -> client?.let { c -> EmbyHomeRows(s.value, account, c, nav, bottomPadding, onAmbient) }
+            is Load.Ready -> client?.let { c -> EmbyHomeRows(s.value, account, c, nav, bottomPadding, Modifier.focusRequester(follow.card), onAmbient) }
         }
     }
     if (confirmLogout) {
@@ -306,8 +315,8 @@ fun EmbyHomeSection(container: AppContainer, nav: Navigator, bottomPadding: Dp =
             onDismissRequest = { confirmLogout = false },
             title = { Text("退出「${account.userName}」？") },
             text = { Text("会从 ${account.server.name} 注销这台设备，并删除保存的登录信息。服务器上的观看记录不受影响。") },
-            confirmButton = { TextButton(onClick = { confirmLogout = false; scope.launch { container.media.emby.remove(account.id) } }) { Text("退出") } },
-            dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { confirmLogout = false; scope.launch { container.media.emby.remove(account.id) } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("退出") } },
+            dismissButton = { TextButton(onClick = { confirmLogout = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -352,11 +361,12 @@ fun ServerCapsule(
                     text = { Text("${a.server.name}  ·  ${a.userName}") },
                     trailingIcon = { if (a.id == account.id) Icon(Icons.Rounded.Check, null) },
                     onClick = { open = false; onSelect(a) },
+                    modifier = Modifier.menuFocus(),
                 )
             }
             HorizontalDivider()
-            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Add, null) }, text = { Text("添加服务器或账号") }, onClick = { open = false; onAdd() })
-            DropdownMenuItem(leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, null) }, text = { Text("退出这个账号") }, onClick = { open = false; onLogout() })
+            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Add, null) }, text = { Text("添加服务器或账号") }, onClick = { open = false; onAdd() }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, null) }, text = { Text("退出这个账号") }, onClick = { open = false; onLogout() }, modifier = Modifier.menuFocus())
         }
     }
 }
@@ -373,7 +383,7 @@ fun ServerBadge(kind: ServerKind, size: Int = 36) {
 }
 
 @Composable
-private fun EmbyHomeRows(data: EmbyHomeData, account: EmbyAccount, client: EmbyClient, nav: Navigator, bottomPadding: Dp, onAmbient: (String?) -> Unit) {
+private fun EmbyHomeRows(data: EmbyHomeData, account: EmbyAccount, client: EmbyClient, nav: Navigator, bottomPadding: Dp, modifier: Modifier, onAmbient: (String?) -> Unit) {
     val tv = LocalIsTv.current
     // 手机上货架左右是页边距 24 dp（设计稿 `.shelf`），电视沿用安全区
     val gutter = if (tv) horizontalGutter() else Space.Page
@@ -384,7 +394,7 @@ private fun EmbyHomeRows(data: EmbyHomeData, account: EmbyAccount, client: EmbyC
     LaunchedEffect(heroBackdrop) { onAmbient(heroBackdrop) }
     val now = System.currentTimeMillis()
     fun open(item: EmbyItem) = nav.open(EmbyItemRoute(account.id, item.id, item.name))
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + bottomPadding)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp + bottomPadding)) {
         if (!tv) {
             // 手机：背景图已经铺成整页的氛围底（设计稿 S15「顶部大图和主题色取自继续观看第一项」），这里只留分区标题
             item { com.github.mytv.box.ui.components.SectionTitle("媒体库") }
@@ -488,7 +498,7 @@ private fun RowHeader(title: String, gutter: androidx.compose.ui.unit.Dp, onAll:
         return
     }
     SectionTitle(title, Modifier.padding(horizontal = gutter)) {
-        TextButton(onClick = onAll) {
+        TextButton(onClick = onAll, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
             Text("全部")
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null)
         }

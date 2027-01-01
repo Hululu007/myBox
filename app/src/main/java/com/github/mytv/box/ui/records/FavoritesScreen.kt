@@ -100,6 +100,7 @@ import com.github.mytv.box.ui.vod.ChangeSourceSheet
 import com.github.mytv.box.ui.vod.EmptyState
 import com.github.mytv.box.ui.vod.PosterGridSkeleton
 import com.github.mytv.box.ui.vod.WidthClass
+import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.ui.vod.widthClass
 import com.github.mytv.box.vod.Pinyin
@@ -385,6 +386,7 @@ private fun SortMenu(expanded: Boolean, sort: CollectSort, onPick: (CollectSort)
                 text = { Text(s.label) },
                 trailingIcon = if (s == sort) ({ Icon(Icons.Rounded.Check, "当前排序") }) else null,
                 onClick = { onPick(s); onDismiss() },
+                modifier = Modifier.menuFocus(),
             )
         }
     }
@@ -532,9 +534,10 @@ private fun CollectCard(r: CollectRow, onClick: () -> Unit, onRemove: () -> Unit
                 text = { Text(if (r.collect.follow) "取消追更" else "追更") },
                 leadingIcon = { Icon(if (r.collect.follow) Icons.Rounded.NotificationsNone else Icons.Rounded.NotificationsActive, null) },
                 onClick = { menu = false; onFollow() },
+                modifier = Modifier.menuFocus(),
             )
-            DropdownMenuItem(text = { Text("换个站点") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; onRebind() })
-            DropdownMenuItem(text = { Text("取消收藏") }, leadingIcon = { Icon(Icons.Rounded.BookmarkRemove, null) }, onClick = { menu = false; onRemove() })
+            DropdownMenuItem(text = { Text("换个站点") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; onRebind() }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("取消收藏") }, leadingIcon = { Icon(Icons.Rounded.BookmarkRemove, null) }, onClick = { menu = false; onRemove() }, modifier = Modifier.menuFocus())
         }
     }
 }

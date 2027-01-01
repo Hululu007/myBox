@@ -440,9 +440,9 @@ fun HarnessApprovalHost(
             dismissButton = {
                 Row {
                     if (isSettingsTool && onOpenSettings != null) {
-                        TextButton(onClick = { session.decline(); onOpenSettings() }) { Text("打开设置") }
+                        TextButton(onClick = { session.decline(); onOpenSettings() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("打开设置") }
                     }
-                    TextButton(onClick = { session.decline() }) { Text("取消") }
+                    TextButton(onClick = { session.decline() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
                 }
             },
         )

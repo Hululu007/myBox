@@ -112,6 +112,7 @@ import com.github.mytv.box.ui.theme.glassPrimary
 import com.github.mytv.box.ui.theme.glassSegment
 import com.github.mytv.box.ui.vod.EmptyState
 import com.github.mytv.box.ui.vod.ListSkeleton
+import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.RecordGroups
 import com.github.mytv.box.vod.db.VodPref
@@ -334,10 +335,11 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                                 snackbar.showSnackbar(if (next) "已开启无痕模式：播放不写入历史和进度" else "已关闭无痕模式，恢复记录历史")
                             }
                         },
+                        modifier = Modifier.menuFocus(),
                     )
                     if (!tv) DropdownMenuItem(text = { Text("多选") }, leadingIcon = { Icon(Icons.Rounded.Check, null) }, onClick = { menu = false; selecting = true })
-                    DropdownMenuItem(text = { Text("清空历史") }, leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) }, onClick = { menu = false; confirmClear = true })
-                    DropdownMenuItem(text = { Text("本机数据与备份") }, leadingIcon = { Icon(Icons.Rounded.Storage, null) }, onClick = { menu = false; open(LocalDataRoute) })
+                    DropdownMenuItem(text = { Text("清空历史") }, leadingIcon = { Icon(Icons.Rounded.DeleteSweep, null) }, onClick = { menu = false; confirmClear = true }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("本机数据与备份") }, leadingIcon = { Icon(Icons.Rounded.Storage, null) }, onClick = { menu = false; open(LocalDataRoute) }, modifier = Modifier.menuFocus())
                 }
             }
         },
@@ -422,13 +424,13 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                 Column {
                     Text("共 ${all.size} 条。收藏和追更不受影响。")
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(withProgress, { withProgress = it })
+                        Checkbox(withProgress, { withProgress = it }, modifier = Modifier.tvFocus(CircleShape))
                         Text("同时清除播放进度")
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { confirmClear = false; vm.clearAll(withProgress) }) { Text("清空") } },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { confirmClear = false; vm.clearAll(withProgress) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清空") } },
+            dismissButton = { TextButton(onClick = { confirmClear = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -576,8 +578,8 @@ private fun HistoryRow(
             }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text("移出继续观看") }, leadingIcon = { Icon(Icons.Rounded.PlaylistRemove, null) }, onClick = { menu = false; onHide() })
-            DropdownMenuItem(text = { Text("删除") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onDelete() })
+            DropdownMenuItem(text = { Text("移出继续观看") }, leadingIcon = { Icon(Icons.Rounded.PlaylistRemove, null) }, onClick = { menu = false; onHide() }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("删除") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onDelete() }, modifier = Modifier.menuFocus())
         }
     }
 }

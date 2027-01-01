@@ -161,6 +161,7 @@ import kotlin.math.roundToInt
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.components.GlassFieldShape
+import com.github.mytv.box.ui.vod.menuFocus
 
 @Serializable
 private data class SourceExport(val app: String = "myBox", val kind: String = "sources", val sources: List<Subscription> = emptyList())
@@ -347,10 +348,10 @@ fun SourcesScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                 DropdownMenu(more, onDismissRequest = { more = false }) {
                     // 电视没有右下角的添加菜单（没有系统文件选择器的设备同理）：这里直接给出手填地址的入口，本机文件路径也在这里输
                     if (tv || !pickerAvailable) {
-                        DropdownMenuItem(text = { Text("添加配置地址") }, leadingIcon = { Icon(Icons.Rounded.Link, null) }, onClick = { more = false; open(AddSourceRoute()) })
+                        DropdownMenuItem(text = { Text("添加配置地址") }, leadingIcon = { Icon(Icons.Rounded.Link, null) }, onClick = { more = false; open(AddSourceRoute()) }, modifier = Modifier.menuFocus())
                     }
-                    DropdownMenuItem(text = { Text("导出全部来源") }, leadingIcon = { Icon(Icons.Rounded.FileDownload, null) }, onClick = { more = false; exporter.launch("mybox-sources.json") })
-                    DropdownMenuItem(text = { Text("从文件导入") }, leadingIcon = { Icon(Icons.Rounded.FileUpload, null) }, onClick = { more = false; pickFile() })
+                    DropdownMenuItem(text = { Text("导出全部来源") }, leadingIcon = { Icon(Icons.Rounded.FileDownload, null) }, onClick = { more = false; exporter.launch("mybox-sources.json") }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("从文件导入") }, leadingIcon = { Icon(Icons.Rounded.FileUpload, null) }, onClick = { more = false; pickFile() }, modifier = Modifier.menuFocus())
                 }
             }
         },
@@ -620,8 +621,8 @@ fun SourcesScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
             onDismissRequest = { removing = null },
             title = { Text("删除仓库") },
             text = { Text("删除「${sub.name}」？只从列表里移除并清掉它的缓存，不影响配置本身。") },
-            confirmButton = { TextButton(onClick = { removing = null; scope.launch { repo.removeSubscription(sub) } }) { Text("删除") } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { removing = null; scope.launch { repo.removeSubscription(sub) } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { removing = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     reason?.let { (name, text) ->
@@ -629,7 +630,7 @@ fun SourcesScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
             onDismissRequest = { reason = null },
             title = { Text("「$name」刷新失败") },
             text = { Text(text) },
-            confirmButton = { TextButton(onClick = { reason = null }) { Text("知道了") } },
+            confirmButton = { TextButton(onClick = { reason = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("知道了") } },
         )
     }
 }
@@ -638,7 +639,7 @@ fun SourcesScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
 @Composable
 internal fun BarIcon(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     if (LocalIsTv.current) {
-        IconButton(onClick = onClick) { Icon(icon, contentDescription) }
+        IconButton(onClick = onClick, modifier = Modifier.tvFocus(CircleShape)) { Icon(icon, contentDescription) }
     } else {
         GlassIconButton(icon, contentDescription, onClick = onClick)
     }
@@ -659,14 +660,14 @@ private class RepoActions(
 private fun RepoMenu(expanded: Boolean, active: Boolean, actions: RepoActions, onDismiss: () -> Unit) {
     val c = MaterialTheme.colorScheme
     DropdownMenu(expanded, onDismissRequest = onDismiss) {
-        if (!active) DropdownMenuItem(text = { Text("使用这个仓库") }, leadingIcon = { Icon(Icons.Rounded.PlayCircle, null) }, onClick = { onDismiss(); actions.onUse() })
-        DropdownMenuItem(text = { Text("刷新") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDismiss(); actions.onRefresh() })
-        DropdownMenuItem(text = { Text("编辑") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { onDismiss(); actions.onEdit() })
-        DropdownMenuItem(text = { Text("原始配置") }, leadingIcon = { Icon(Icons.Rounded.DataObject, null) }, onClick = { onDismiss(); actions.onRaw() })
-        DropdownMenuItem(text = { Text("清除缓存") }, leadingIcon = { Icon(Icons.Rounded.CleaningServices, null) }, onClick = { onDismiss(); actions.onClearCache() })
-        DropdownMenuItem(text = { Text("上移") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { onDismiss(); actions.onMove(-1) })
-        DropdownMenuItem(text = { Text("下移") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { onDismiss(); actions.onMove(1) })
-        DropdownMenuItem(text = { Text("删除", color = c.error) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = c.error) }, onClick = { onDismiss(); actions.onDelete() })
+        if (!active) DropdownMenuItem(text = { Text("使用这个仓库") }, leadingIcon = { Icon(Icons.Rounded.PlayCircle, null) }, onClick = { onDismiss(); actions.onUse() }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("刷新") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { onDismiss(); actions.onRefresh() }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("编辑") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { onDismiss(); actions.onEdit() }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("原始配置") }, leadingIcon = { Icon(Icons.Rounded.DataObject, null) }, onClick = { onDismiss(); actions.onRaw() }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("清除缓存") }, leadingIcon = { Icon(Icons.Rounded.CleaningServices, null) }, onClick = { onDismiss(); actions.onClearCache() }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("上移") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { onDismiss(); actions.onMove(-1) }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("下移") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { onDismiss(); actions.onMove(1) }, modifier = Modifier.menuFocus())
+        DropdownMenuItem(text = { Text("删除", color = c.error) }, leadingIcon = { Icon(Icons.Rounded.Delete, null, tint = c.error) }, onClick = { onDismiss(); actions.onDelete() }, modifier = Modifier.menuFocus())
     }
 }
 
@@ -1074,7 +1075,7 @@ fun EditDialog(sub: Subscription, onDismiss: () -> Unit, onSave: (String, String
                 Spacer(Modifier.height(4.dp))
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(name, url) }, enabled = url.isNotBlank()) { Text("保存") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { onSave(name, url) }, enabled = url.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }

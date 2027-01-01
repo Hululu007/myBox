@@ -91,6 +91,7 @@ enum class Tone { Primary, Error, Tertiary, Neutral }
 /**
  * 设计稿 S20 的空状态：140 dp 的 Expressive 形状托住图标，一句标题、一句说明、最多两个操作。
  * 内容超出时可以滚动（横屏手机高度不够）。
+ * 要让焦点落在主按钮上（比如重试又失败），FocusRequester 挂在 [primaryModifier] 上：挂在整块上会按左边缘挑，更宽的次要按钮会被选中。
  */
 @Composable
 fun EmptyState(
@@ -102,6 +103,7 @@ fun EmptyState(
     shape: RoundedPolygon = MaterialShapes.Cookie9Sided,
     primary: Pair<String, () -> Unit>? = null,
     secondary: Pair<String, () -> Unit>? = null,
+    primaryModifier: Modifier = Modifier,
     extra: (@Composable () -> Unit)? = null,
 ) {
     val c = MaterialTheme.colorScheme
@@ -137,7 +139,7 @@ fun EmptyState(
             }
             if (primary != null) {
                 Spacer(Modifier.height(20.dp))
-                Button(onClick = primary.second, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(primary.first) }
+                Button(onClick = primary.second, modifier = primaryModifier.tvFocus(RoundedCornerShape(50))) { Text(primary.first) }
             }
             if (secondary != null) {
                 Spacer(Modifier.height(8.dp))
@@ -286,7 +288,7 @@ fun DiagnosticsCard(lines: List<String>, modifier: Modifier = Modifier) {
         Column(Modifier.padding(start = if (tv) 16.dp else 20.dp, end = 4.dp, top = 8.dp, bottom = if (tv) 12.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("诊断信息", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }) {
+                TextButton(onClick = { clipboard.setText(AnnotatedString(lines.joinToString("\n"))) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.Rounded.ContentCopy, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("复制")

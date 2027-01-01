@@ -148,7 +148,9 @@ import com.github.mytv.box.ui.vod.VodCard
 import com.github.mytv.box.ui.vod.WidthClass
 import com.github.mytv.box.ui.vod.formatClock
 import com.github.mytv.box.ui.vod.latencyText
+import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.remarksLabel
+import com.github.mytv.box.ui.vod.rememberLoadFocus
 import com.github.mytv.box.ui.vod.scoreOf
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.ui.vod.vodPosterSharedElement
@@ -210,18 +212,20 @@ fun DetailScreen(container: AppContainer, route: DetailRoute, open: (NavKey) -> 
     Box(Modifier.fillMaxSize()) {
         val d = ui.detail
         if (tv) {
-            // 电视保持原来的不透明版式（设计稿 S08 电视）
+            // 电视保持原来的不透明版式（设计稿 S08 电视）。按「重试」后焦点留在这一页；详情到了由 [TvDetailContent] 自己拿焦点，所以不数卡片
+            val follow = rememberLoadFocus(Unit, busy = d == null && ui.loading, failed = d == null && !ui.loading, count = 0)
             when {
                 d != null -> TvDetailContent(d, ui, record, collect, grid, vm, actions)
                 ui.loading -> Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                    IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+                    IconButton(onClick = back, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+                    follow.Holder()
                     DetailSkeleton()
                 }
                 else -> Column(Modifier.fillMaxSize()) {
                     Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                    IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
-                    DetailErrorState(ui, vm, onChange = { change = true })
+                    IconButton(onClick = back, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") }
+                    DetailErrorState(ui, onRetry = { follow.start(); vm.load(refresh = true) }, onChange = { change = true }, Modifier.focusRequester(follow.button))
                 }
             }
         } else {
@@ -233,7 +237,7 @@ fun DetailScreen(container: AppContainer, route: DetailRoute, open: (NavKey) -> 
                         Column(Modifier.fillMaxSize()) {
                             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
                             GlassIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回", onClick = back, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp))
-                            DetailErrorState(ui, vm, onChange = { change = true })
+                            DetailErrorState(ui, onRetry = { vm.load(refresh = true) }, onChange = { change = true })
                         }
                     }
                     wide -> WideDetail(d, ui, route, record, collect, grid, vm, actions)
@@ -310,11 +314,11 @@ fun DetailScreen(container: AppContainer, route: DetailRoute, open: (NavKey) -> 
 
 /** 加载失败（设计稿 S20）：电视与手机共用，手机上外面再垫一层氛围底。 */
 @Composable
-private fun DetailErrorState(ui: DetailUiState, vm: DetailViewModel, onChange: () -> Unit) {
+private fun DetailErrorState(ui: DetailUiState, onRetry: () -> Unit, onChange: () -> Unit, retryModifier: Modifier = Modifier) {
     EmptyState(
         Icons.Rounded.CloudOff, "详情没加载出来", ui.error, tone = Tone.Error, shape = MaterialShapes.Cookie6Sided,
-        primary = if (ui.siteExists) "重试" to { vm.load(refresh = true) } else null,
-        secondary = "试试其他站点" to onChange,
+        primary = if (ui.siteExists) "重试" to onRetry else null,
+        secondary = "试试其他站点" to onChange, primaryModifier = retryModifier,
     )
 }
 
@@ -435,9 +439,9 @@ private fun TopActions(a: DetailActions, stuck: Boolean, title: String?, onResum
             Box {
                 IconButton(onClick = { menu = true }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.MoreVert, "更多") }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("刷新详情") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { menu = false; a.refresh() })
-                    DropdownMenuItem(text = { Text("换源") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; a.change() })
-                    DropdownMenuItem(text = { Text("追更") }, leadingIcon = { Icon(Icons.Rounded.NotificationsActive, null) }, onClick = { menu = false; a.follow() })
+                    DropdownMenuItem(text = { Text("刷新详情") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { menu = false; a.refresh() }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("换源") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { menu = false; a.change() }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("追更") }, leadingIcon = { Icon(Icons.Rounded.NotificationsActive, null) }, onClick = { menu = false; a.follow() }, modifier = Modifier.menuFocus())
                 }
             }
         }
@@ -552,16 +556,16 @@ internal fun PlayMenu(expanded: Boolean, onDismiss: () -> Unit, d: VodDetail, li
         if (record != null) {
             val recLine = d.lines.firstOrNull { it.flag == record.flag } ?: l
             if (recLine != null) {
-                DropdownMenuItem(text = { Text("从头播放这一集") }, onClick = { onDismiss(); a.play(recLine, record.episodeIndex, 0) })
+                DropdownMenuItem(text = { Text("从头播放这一集") }, onClick = { onDismiss(); a.play(recLine, record.episodeIndex, 0) }, modifier = Modifier.menuFocus())
                 if (record.episodeIndex + 1 < recLine.episodes.size) {
-                    DropdownMenuItem(text = { Text("播放下一集") }, onClick = { onDismiss(); a.play(recLine, record.episodeIndex + 1, 0) })
+                    DropdownMenuItem(text = { Text("播放下一集") }, onClick = { onDismiss(); a.play(recLine, record.episodeIndex + 1, 0) }, modifier = Modifier.menuFocus())
                 }
             }
         }
         if (d.lines.size > 1) {
-            DropdownMenuItem(text = { Text("选择线路") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { onDismiss(); linePicker = true })
+            DropdownMenuItem(text = { Text("选择线路") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) }, onClick = { onDismiss(); linePicker = true }, modifier = Modifier.menuFocus())
         }
-        if (l != null) DropdownMenuItem(text = { Text("从第 1 集播放（${l.flag}）") }, onClick = { onDismiss(); a.play(l, 0, 0) })
+        if (l != null) DropdownMenuItem(text = { Text("从第 1 集播放（${l.flag}）") }, onClick = { onDismiss(); a.play(l, 0, 0) }, modifier = Modifier.menuFocus())
     }
     if (linePicker) {
         LinePickerDialog(d, line?.flag, onDismiss = { linePicker = false }) { i, picked ->
@@ -601,7 +605,7 @@ private fun LinePickerDialog(d: VodDetail, currentFlag: String?, onDismiss: () -
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 
@@ -950,13 +954,13 @@ private fun DownloadDialog(line: PlayLine, freeBytes: Long, onDismiss: () -> Uni
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(selected.size == line.episodes.size, { all -> selected = if (all) line.episodes.indices.toSet() else emptySet() })
+                    Checkbox(selected.size == line.episodes.size, { all -> selected = if (all) line.episodes.indices.toSet() else emptySet() }, modifier = Modifier.tvFocus(CircleShape))
                     Text("全选（${line.episodes.size} 集）")
                 }
                 LazyColumn(Modifier.height(320.dp)) {
                     itemsIndexed(line.episodes) { i, ep ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(i in selected, { on -> selected = if (on) selected + i else selected - i })
+                            Checkbox(i in selected, { on -> selected = if (on) selected + i else selected - i }, modifier = Modifier.tvFocus(CircleShape))
                             Text(ep.name.ifBlank { "第 ${i + 1} 集" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -968,9 +972,9 @@ private fun DownloadDialog(line: PlayLine, freeBytes: Long, onDismiss: () -> Uni
                 val need = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                 if (need) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else onConfirm(selected.toList())
-            }) { Text("下载 ${selected.size} 集") }
+            }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("下载 ${selected.size} 集") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 

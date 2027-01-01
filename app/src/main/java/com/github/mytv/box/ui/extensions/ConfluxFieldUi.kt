@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -29,6 +30,8 @@ import com.github.mytv.box.conflux.ConfluxField
 import com.github.mytv.box.conflux.ConfluxRules
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -72,6 +75,7 @@ private fun ConfluxFieldRow(field: ConfluxField, value: JsonElement?, onChange: 
             Switch(
                 checked = (value as? JsonPrimitive)?.booleanOrNull ?: false,
                 onCheckedChange = { onChange(JsonPrimitive(it)) },
+                modifier = Modifier.tvFocus(RoundedCornerShape(50)),
             )
         }
 
@@ -103,7 +107,7 @@ private fun SelectRow(field: ConfluxField, value: JsonElement?, onChange: (JsonE
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(Modifier.padding(top = 8.dp)) {
-            OutlinedButton(onClick = { expanded = true }) { Text(title) }
+            OutlinedButton(onClick = { expanded = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(title) }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEach { option ->
                     DropdownMenuItem(
@@ -112,6 +116,7 @@ private fun SelectRow(field: ConfluxField, value: JsonElement?, onChange: (JsonE
                             expanded = false
                             onChange(JsonPrimitive(option.value))
                         },
+                        modifier = Modifier.menuFocus(),
                     )
                 }
             }
@@ -143,9 +148,9 @@ fun ConfluxUrlDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank()) { Text(confirm) }
+            TextButton(onClick = { onConfirm(text) }, enabled = text.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(confirm) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 
@@ -161,8 +166,8 @@ fun ConfluxConfirmDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(message) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = onConfirm, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(confirm) } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 

@@ -71,6 +71,9 @@ import com.github.mytv.box.ui.library.common.glassAssistChipBorder
 import com.github.mytv.box.ui.library.common.glassAssistChipColors
 import com.github.mytv.box.ui.library.common.phoneDp
 import com.github.mytv.box.ui.theme.LocalIsTv
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.theme.glass
 import com.github.mytv.box.ui.player.ExternalPlayers
 import com.github.mytv.box.ui.player.formatTime
@@ -118,6 +121,8 @@ fun CastPanelContent(
     val installed = remember { ExternalPlayers.installed(context) }
     val position = info?.positionMs?.takeIf { it > 0 && !info.live }?.let(::formatTime)
     val tv = LocalIsTv.current
+    val refreshFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (tv) runCatching { refreshFocus.requestFocus() } }
 
     // 下拉重新搜索：从标题区向下拖过阈值就重开一轮发现（面板内容在外部滚动容器里，只在标题区接管手势，避免误触发）
     val pullThreshold = with(LocalDensity.current) { 72.dp.toPx() }
@@ -211,19 +216,18 @@ fun CastPanelContent(
                     style = MaterialTheme.typography.bodySmall, color = dim,
                 )
             }
-            if (state.searching) {
-                if (tv) {
-                    LoadingIndicator(Modifier.size(28.dp))
-                    Text("搜索中", style = MaterialTheme.typography.labelLarge, color = dim, modifier = Modifier.padding(start = 4.dp))
-                } else {
-                    // 手机：右上角一枚「搜索中」玻璃小胶囊
-                    Row(Modifier.glass(RoundedCornerShape(20.dp)).padding(start = 6.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        LoadingIndicator(Modifier.size(24.dp))
-                        Text("搜索中", style = MaterialTheme.typography.labelLarge, color = dim, modifier = Modifier.padding(start = 2.dp))
-                    }
+            if (tv) {
+                // 搜索时按钮也留着，不然按下去焦点就没了；面板打开时焦点先落在它上面，不然会落到中间的按钮或输入框，把顶部滚出去
+                if (state.searching) Text("搜索中", style = MaterialTheme.typography.labelLarge, color = dim, modifier = Modifier.padding(end = 4.dp))
+                IconButton({ if (!state.searching) round++ }, Modifier.focusRequester(refreshFocus).tvFocus(CircleShape)) {
+                    if (state.searching) LoadingIndicator(Modifier.size(28.dp)) else Icon(Icons.Rounded.Refresh, "重新搜索")
                 }
-            } else if (tv) {
-                IconButton({ round++ }, Modifier.tvFocus(RoundedCornerShape(50))) { Icon(Icons.Rounded.Refresh, "重新搜索") }
+            } else if (state.searching) {
+                // 手机：右上角一枚「搜索中」玻璃小胶囊
+                Row(Modifier.glass(RoundedCornerShape(20.dp)).padding(start = 6.dp, end = 12.dp, top = 2.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LoadingIndicator(Modifier.size(24.dp))
+                    Text("搜索中", style = MaterialTheme.typography.labelLarge, color = dim, modifier = Modifier.padding(start = 2.dp))
+                }
             } else {
                 GlassIconButton(Icons.Rounded.Refresh, "重新搜索", onClick = { round++ })
             }

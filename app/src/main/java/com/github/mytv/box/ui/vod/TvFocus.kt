@@ -2,6 +2,7 @@ package com.github.mytv.box.ui.vod
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -10,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -73,6 +76,21 @@ fun Modifier.rowFocus(shape: Shape = RoundedCornerShape(12.dp), inset: Dp = 0.dp
 
 /** 玻璃面板（[Space.Panel] 圆角）里一行的 [rowFocus]：描边与面板的圆角同心。 */
 fun Modifier.panelRowFocus(): Modifier = rowFocus(PanelRowShape, PanelRowInset)
+
+/** 下拉菜单项和页签的 [rowFocus]：它们铺满整行、紧挨着彼此，描边往里收一点，首尾两项才不会贴上菜单的圆角。 */
+internal fun Modifier.menuFocus(): Modifier = rowFocus(RoundedCornerShape(12.dp), 4.dp)
+
+/**
+ * 盖在播放画面上的面板：方向键走到头就停在最后一项，不跳到面板背后被挡住的按钮上（看起来就是焦点没了）。
+ * 只拦方向键；面板关掉时代码里转移焦点、返回键都不受影响。
+ */
+internal fun Modifier.keepFocusInside(): Modifier = focusProperties {
+    onExit = {
+        when (requestedFocusDirection) {
+            FocusDirection.Up, FocusDirection.Down, FocusDirection.Left, FocusDirection.Right -> cancelFocusChange()
+        }
+    }
+}.focusGroup()
 
 private val PanelRowInset = 4.dp
 private val PanelRowShape = RoundedCornerShape(Space.Panel - PanelRowInset)

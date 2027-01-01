@@ -437,8 +437,12 @@ private fun PillTabs(live: Boolean, onTab: (Boolean) -> Unit) {
 @Composable
 private fun SourceTabs(live: Boolean, onTab: (Boolean) -> Unit) {
     Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = !live, onClick = { onTab(false) }, label = { Text("点播") }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(18.dp)) })
-        FilterChip(selected = live, onClick = { onTab(true) }, label = { Text("直播") }, leadingIcon = { Icon(Icons.Rounded.LiveTv, null, Modifier.size(18.dp)) })
+        ExactFocusSize {
+            FilterChip(selected = !live, onClick = { onTab(false) }, label = { Text("点播") }, leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null, Modifier.size(18.dp)) }, modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+        }
+        ExactFocusSize {
+            FilterChip(selected = live, onClick = { onTab(true) }, label = { Text("直播") }, leadingIcon = { Icon(Icons.Rounded.LiveTv, null, Modifier.size(18.dp)) }, modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+        }
     }
 }
 
@@ -449,7 +453,7 @@ private fun LiveRow(item: LiveSourceItem, current: Boolean, onSelect: (Int) -> U
     Surface(
         onClick = { onSelect(item.index) }, shape = shape,
         color = if (current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).tvFocus(shape, 1.02f),
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.LiveTv, null, Modifier.size(22.dp))
@@ -578,10 +582,10 @@ private fun SiteRow(e: SiteEntry, current: Boolean, testing: Boolean, a: PanelAc
             }
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; a.pin(e) })
-            DropdownMenuItem(text = { Text("设为默认") }, leadingIcon = { Icon(Icons.Rounded.Home, null) }, onClick = { menu = false; a.setDefault(e) })
-            DropdownMenuItem(text = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null) }, onClick = { menu = false; a.speedTest(listOf(e)) })
-            DropdownMenuItem(text = { Text("隐藏") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; a.hide(e) })
+            DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; a.pin(e) }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("设为默认") }, leadingIcon = { Icon(Icons.Rounded.Home, null) }, onClick = { menu = false; a.setDefault(e) }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null) }, onClick = { menu = false; a.speedTest(listOf(e)) }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("隐藏") }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { menu = false; a.hide(e) }, modifier = Modifier.menuFocus())
         }
     }
 }

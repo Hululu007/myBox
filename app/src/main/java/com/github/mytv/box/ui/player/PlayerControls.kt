@@ -115,6 +115,8 @@ import com.github.mytv.box.data.VideoTagStyle
 import com.github.mytv.box.ui.components.MarqueeText
 import com.github.mytv.box.ui.theme.FilmTitleFont
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.keepFocusInside
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------------------------
@@ -637,7 +639,7 @@ fun Pill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null,
             icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(if (tv) 6.dp else 8.dp)) }
             Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (tv) null else FontWeight.SemiBold, modifier = Modifier.padding(vertical = if (action == null) 6.dp else 0.dp))
             if (action != null && onAction != null) {
-                TextButton(onAction) { Text(action, color = if (tv) MaterialTheme.colorScheme.inversePrimary else onVideoAccent(), fontWeight = FontWeight.Bold) }
+                TextButton(onAction, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(action, color = if (tv) MaterialTheme.colorScheme.inversePrimary else onVideoAccent(), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -747,9 +749,10 @@ fun AutoNextCard(nextName: String, secondsLeft: Int, onPlayNow: () -> Unit, onCa
                 MarqueeText("接下来 $nextName", MaterialTheme.typography.titleSmall)
                 Text("$secondsLeft 秒后播放", style = MaterialTheme.typography.bodySmall, color = OnVideoDim)
             }
-            TextButton(onCancel) { Text("取消", color = OnVideo) }
+            TextButton(onCancel, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消", color = OnVideo) }
+            val playShape = RoundedCornerShape(if (tv) 12.dp else 20.dp)
             Surface(
-                onClick = onPlayNow, shape = RoundedCornerShape(if (tv) 12.dp else 20.dp),
+                onClick = onPlayNow, shape = playShape, modifier = Modifier.tvFocus(playShape),
                 color = if (tv) MaterialTheme.colorScheme.primary else onVideoAccent(),
                 contentColor = if (tv || MaterialTheme.colorScheme.surface.luminance() < .5f) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
             ) {
@@ -775,6 +778,7 @@ fun Modifier.tvFocusTarget(interaction: MutableInteractionSource): Modifier = th
 /**
  * 播放失败后的自动换源提示（设计稿 S09）：环形 3 秒倒计时 + 不换了 / 重试本线路 / 立即换。
  * 「只提示」档不倒数，等用户点；电视上焦点默认落在「立即换」。
+ * [takeFocus]：侧面板盖在上面时不抢焦点（提示被挡住了一半，抢过来就看不见焦点在哪），面板关掉后再接。
  */
 @Composable
 fun AutoChangeOverlay(
@@ -783,13 +787,14 @@ fun AutoChangeOverlay(
     onRetry: () -> Unit,
     onNow: () -> Unit,
     modifier: Modifier = Modifier,
+    takeFocus: Boolean = true,
 ) {
     val tv = LocalIsTv.current
     val primaryFocus = remember { FocusRequester() }
-    LaunchedEffect(prompt.nextLabel, prompt.auto) { if (tv) runCatching { primaryFocus.requestFocus() } }
+    LaunchedEffect(prompt.nextLabel, prompt.auto, takeFocus) { if (tv && takeFocus) runCatching { primaryFocus.requestFocus() } }
     // 电视上 videoGlass 的 regular 档就是原来的不透明深色；手机是带高光的 regular 玻璃
     val shape = RoundedCornerShape(if (tv) 24.dp else 28.dp)
-    Surface(modifier.videoGlass(shape, VideoTint.Regular), shape = shape, color = Color.Transparent, contentColor = Color.White) {
+    Surface(modifier.keepFocusInside().videoGlass(shape, VideoTint.Regular), shape = shape, color = Color.Transparent, contentColor = Color.White) {
         Column(Modifier.widthIn(max = 460.dp).padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = CircleShape, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
@@ -834,18 +839,19 @@ fun AutoChangeOverlay(
                     }
                 }
             }
+            val button = RoundedCornerShape(12.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
-                Surface(onClick = onCancel, shape = RoundedCornerShape(12.dp), color = Color.Transparent, contentColor = OnVideo) {
+                Surface(onClick = onCancel, shape = button, color = Color.Transparent, contentColor = OnVideo, modifier = Modifier.tvFocus(button)) {
                     Text("不换了", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge)
                 }
-                Surface(onClick = onRetry, shape = RoundedCornerShape(12.dp), color = Color.White.copy(alpha = .12f), contentColor = OnVideo) {
+                Surface(onClick = onRetry, shape = button, color = Color.White.copy(alpha = .12f), contentColor = OnVideo, modifier = Modifier.tvFocus(button)) {
                     Text("重试本线路", Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge)
                 }
                 Surface(
-                    onClick = onNow, shape = RoundedCornerShape(12.dp),
+                    onClick = onNow, shape = button,
                     color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.focusRequester(primaryFocus),
+                    modifier = Modifier.focusRequester(primaryFocus).tvFocus(button),
                 ) {
                     Text(if (prompt.nextLine != null) "立即换" else "换过去", Modifier.padding(horizontal = 16.dp, vertical = 10.dp), style = MaterialTheme.typography.labelLarge)
                 }

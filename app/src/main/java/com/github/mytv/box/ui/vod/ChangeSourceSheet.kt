@@ -251,7 +251,7 @@ private fun ChangeSourceContent(
                         Text("换源", style = MaterialTheme.typography.titleLarge)
                         Text("《$name》" + (year?.let { " $it" } ?: "") + "，按片名与年份匹配", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                     }
-                    IconButton(onClick = onRefresh, enabled = !state.running) { Icon(Icons.Rounded.Refresh, "重新搜索") }
+                    IconButton(onClick = onRefresh, enabled = !state.running, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Refresh, "重新搜索") }
                 }
             }
         }

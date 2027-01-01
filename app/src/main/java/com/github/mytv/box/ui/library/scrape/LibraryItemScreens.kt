@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -168,7 +169,9 @@ import com.github.mytv.box.ui.theme.AmbientBackdrop
 import com.github.mytv.box.ui.theme.AmbientShade
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
+import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.QrCode
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -388,7 +391,7 @@ fun LibraryItemDetail(container: AppContainer, nav: Navigator, kind: String, id:
                         }
                     } else FlowRow(Modifier.padding(horizontal = gutter), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val resume = target?.record?.takeIf { !it.finished && it.positionMs > 0 }?.positionMs
-                        Button(onClick = { target?.let { play(it.file, it.label) } }, enabled = target != null, modifier = Modifier.focusRequester(focus)) {
+                        Button(onClick = { target?.let { play(it.file, it.label) } }, enabled = target != null, modifier = Modifier.focusRequester(focus).tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.PlayArrow, null)
                             Spacer(Modifier.width(6.dp))
                             Text(
@@ -401,23 +404,23 @@ fun LibraryItemDetail(container: AppContainer, nav: Navigator, kind: String, id:
                             )
                         }
                         if (resume != null) {
-                            FilledTonalButton(onClick = { play(target.file, target.label, fromStart = true) }) {
+                            FilledTonalButton(onClick = { play(target.file, target.label, fromStart = true) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                                 Icon(Icons.Rounded.Replay, null)
                                 Spacer(Modifier.width(6.dp))
                                 Text("从头播放")
                             }
                         }
-                        OutlinedButton(onClick = { nav.open(LibraryMatchRoute(LibraryRepository.FIX_PREFIX + kind + ":" + id, queue = false)) }) {
+                        OutlinedButton(onClick = { nav.open(LibraryMatchRoute(LibraryRepository.FIX_PREFIX + kind + ":" + id, queue = false)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Edit, null)
                             Spacer(Modifier.width(6.dp))
                             Text("认错了")
                         }
-                        OutlinedButton(onClick = { nav.open(LibraryInfoRoute(kind, id)) }) {
+                        OutlinedButton(onClick = { nav.open(LibraryInfoRoute(kind, id)) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Info, null)
                             Spacer(Modifier.width(6.dp))
                             Text("媒体信息")
                         }
-                        OutlinedButton(onClick = { scope.launch { container.media.library.rescanItem(kind, id); snackbar.showSnackbar("已开始重新刮削") } }) {
+                        OutlinedButton(onClick = { scope.launch { container.media.library.rescanItem(kind, id); snackbar.showSnackbar("已开始重新刮削") } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Refresh, null)
                             Spacer(Modifier.width(6.dp))
                             Text("重新刮削")
@@ -455,12 +458,15 @@ fun LibraryItemDetail(container: AppContainer, nav: Navigator, kind: String, id:
                     item(key = "seasons") {
                         LazyRow(contentPadding = PaddingValues(horizontal = gutter, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(seasons, key = { "season" + it.number }) { season ->
-                                FilterChip(
-                                    selected = season.number == currentSeason?.number,
-                                    onClick = { seasonNo = season.number },
-                                    label = { Text((season.title ?: if (season.number == 0) "特别篇" else "第 ${season.number} 季") + "  ${season.episodes.size} 集") },
-                                    colors = glassChipColors(), border = glassChipBorder(season.number == currentSeason?.number),
-                                )
+                                ExactFocusSize {
+                                    FilterChip(
+                                        selected = season.number == currentSeason?.number,
+                                        onClick = { seasonNo = season.number },
+                                        label = { Text((season.title ?: if (season.number == 0) "特别篇" else "第 ${season.number} 季") + "  ${season.episodes.size} 集") },
+                                        colors = glassChipColors(), border = glassChipBorder(season.number == currentSeason?.number),
+                                        modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                                    )
+                                }
                             }
                         }
                     }
@@ -507,11 +513,14 @@ fun LibraryItemDetail(container: AppContainer, nav: Navigator, kind: String, id:
                     item(key = "links") {
                         FlowRow(Modifier.padding(horizontal = gutter, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             links.forEach { (name, url) ->
-                                AssistChip(
-                                    onClick = { if (!openUrl(context, url)) scope.launch { snackbar.showSnackbar("没有浏览器") } }, label = { Text(name) },
-                                    leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)) },
-                                    colors = glassAssistChipColors(), border = glassAssistChipBorder(),
-                                )
+                                ExactFocusSize {
+                                    AssistChip(
+                                        onClick = { if (!openUrl(context, url)) scope.launch { snackbar.showSnackbar("没有浏览器") } }, label = { Text(name) },
+                                        leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp)) },
+                                        colors = glassAssistChipColors(), border = glassAssistChipBorder(),
+                                        modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                                    )
+                                }
                             }
                         }
                     }
@@ -675,9 +684,9 @@ fun LibraryInfoScreen(container: AppContainer, nav: Navigator, kind: String, id:
                         else -> FieldEdit()
                     }
                     scope.launch { repo.edit(kind, id, edit) }
-                }) { Text("保存并锁定") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存并锁定") }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { editing = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -935,13 +944,17 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                 Text(u.reason, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 4.dp))
                 // 文件名拆出来的 Chip（S21：点一个 Chip 可以改）
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-                    AssistChip(onClick = { editingChip = MatchChip.Title }, label = { Text(chipTitle.ifBlank { "片名" }) }, colors = glassAssistChipColors(), border = glassAssistChipBorder())
-                    if (chipYear.isNotBlank()) AssistChip(onClick = { editingChip = MatchChip.Year }, label = { Text(chipYear) }, colors = glassAssistChipColors(), border = glassAssistChipBorder())
+                    ExactFocusSize {
+                        AssistChip(onClick = { editingChip = MatchChip.Title }, label = { Text(chipTitle.ifBlank { "片名" }) }, colors = glassAssistChipColors(), border = glassAssistChipBorder(), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                    }
+                    if (chipYear.isNotBlank()) ExactFocusSize { AssistChip(onClick = { editingChip = MatchChip.Year }, label = { Text(chipYear) }, colors = glassAssistChipColors(), border = glassAssistChipBorder(), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp))) }
                     chipEpisode?.let { e ->
                         val label = parsed?.season?.let { "第 $it 季第 $e 集" } ?: "第 $e 集"
-                        AssistChip(onClick = { editingChip = MatchChip.Episode }, label = { Text(label) }, colors = glassAssistChipColors(), border = glassAssistChipBorder())
+                        ExactFocusSize {
+                            AssistChip(onClick = { editingChip = MatchChip.Episode }, label = { Text(label) }, colors = glassAssistChipColors(), border = glassAssistChipBorder(), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                        }
                     }
-                    chipResolution?.let { r -> AssistChip(onClick = { editingChip = MatchChip.Resolution }, label = { Text(r) }, colors = glassAssistChipColors(), border = glassAssistChipBorder()) }
+                    chipResolution?.let { r -> ExactFocusSize { AssistChip(onClick = { editingChip = MatchChip.Resolution }, label = { Text(r) }, colors = glassAssistChipColors(), border = glassAssistChipBorder(), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp))) } }
                 }
                 }
             }
@@ -960,7 +973,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = phoneDp(14.dp))) {
                         LibTextField(query, { query = it }, singleLine = true, label = { Text("片名") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, modifier = Modifier.weight(1f))
                         LibTextField(year, { year = it.filter(Char::isDigit).take(4) }, singleLine = true, label = { Text("年份") }, modifier = Modifier.width(96.dp), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
-                        FilledTonalButton(onClick = ::search, enabled = !searching && query.isNotBlank()) { if (searching) LoadingIndicator(Modifier.size(20.dp)) else Text("搜索") }
+                        FilledTonalButton(onClick = ::search, enabled = !searching && query.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { if (searching) LoadingIndicator(Modifier.size(20.dp)) else Text("搜索") }
                     }
                 }
                 item { SectionTitle("候选") }
@@ -979,7 +992,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                     val keyword = (parsed?.title ?: u.parsedTitle).trim()
                     if (keyword.isNotEmpty()) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                            Checkbox(remember, { remember = it })
+                            Checkbox(remember, { remember = it }, modifier = Modifier.tvFocus(CircleShape))
                             Text("以后文件名里有「$keyword」，都认成这一部", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -995,15 +1008,15 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                         ) {
                             Row(Modifier.padding(start = if (tv) 12.dp else 16.dp, top = 12.dp, bottom = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("没有设置 TMDB 密钥，不能联网搜索候选。可以直接写下片名和年份，以后不会被覆盖。", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { nav.open(LibrarySettingsRoute) }) { Text("去设置") }
+                                TextButton(onClick = { nav.open(LibrarySettingsRoute) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("去设置") }
                             }
                         }
                         LibTextField(query, { query = it }, singleLine = true, label = { Text("片名") }, modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp))
                         LibTextField(year, { year = it.filter(Char::isDigit).take(4) }, singleLine = true, label = { Text("年份（可不填）") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
                         if (tv) {
                             SingleChoiceSegmentedButtonRow {
-                                SegmentedButton(!asShow, { asShow = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("电影") }
-                                SegmentedButton(asShow, { asShow = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("剧集") }
+                                SegmentedButton(!asShow, { asShow = false }, SegmentedButtonDefaults.itemShape(0, 2), modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(0, 2))) { Text("电影") }
+                                SegmentedButton(asShow, { asShow = true }, SegmentedButtonDefaults.itemShape(1, 2), modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(1, 2))) { Text("剧集") }
                             }
                         } else {
                             GlassSegmented(listOf("电影", "剧集"), if (asShow) 1 else 0, { asShow = it == 1 })
@@ -1021,22 +1034,22 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                 Column {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
                     if (hasTmdb == true) {
-                        TextButton(onClick = { linkDialog = true }) {
+                        TextButton(onClick = { linkDialog = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Link, null)
                             Spacer(Modifier.width(4.dp))
                             Text("粘贴链接")
                         }
                     }
                     if (!u.id.startsWith(LibraryRepository.FIX_PREFIX)) {
-                        TextButton(onClick = { act { repo.ignore(u) } }, enabled = !busy) {
+                        TextButton(onClick = { act { repo.ignore(u) } }, enabled = !busy, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.VisibilityOff, null)
                             Spacer(Modifier.width(4.dp))
                             Text("不是影片，忽略")
                         }
                     }
                     Spacer(Modifier.weight(1f))
-                    if (route.queue && queue.size > 1) TextButton(onClick = ::next) { Text("下一个") }
-                    if (tv) Button(onClick = confirm, enabled = canConfirm) { if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("确定") }
+                    if (route.queue && queue.size > 1) TextButton(onClick = ::next, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("下一个") }
+                    if (tv) Button(onClick = confirm, enabled = canConfirm, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("确定") }
                 }
                 // 手机（设计稿 S21）：「确定」占满一行放在最下面
                 if (!tv) {
@@ -1055,8 +1068,8 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
             icon = { Icon(Icons.Rounded.ContentPaste, null) },
             title = { Text("粘贴作品链接") },
             text = { LibTextField(text, { text = it }, label = { Text("TMDB、IMDb、TheTVDB、豆瓣或 Bangumi 链接") }, singleLine = true) },
-            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { linkDialog = false; item?.let { u -> act { repo.resolveLink(u, text) } } }) { Text("按链接认") } },
-            dismissButton = { TextButton(onClick = { linkDialog = false }) { Text("取消") } },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { linkDialog = false; item?.let { u -> act { repo.resolveLink(u, text) } } }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("按链接认") } },
+            dismissButton = { TextButton(onClick = { linkDialog = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     editingChip?.let { field ->
@@ -1091,9 +1104,9 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                         MatchChip.Resolution -> chipResolution = text.trim().ifBlank { null }
                     }
                     editingChip = null
-                }) { Text("保存") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { editingChip = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { editingChip = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -1128,7 +1141,7 @@ private fun PhoneSearchPanel(
                         "二维码 ${remaining / 60}:%02d 后失效，只能用一次。".format(remaining % 60),
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(onClick = onRenew) { Text("换一个二维码") }
+                    TextButton(onClick = onRenew, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("换一个二维码") }
                 }
             }
         }

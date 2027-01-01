@@ -120,6 +120,7 @@ import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.player.VideoTint
 import com.github.mytv.box.ui.player.videoGlass
 import com.github.mytv.box.ui.player.onVideoAccent
+import com.github.mytv.box.ui.vod.ExactFocusSize
 
 // ---------------------------------------------------------------------------------------------
 // 直播页和直播播放页共用的零件：播放（含连接超时自动换线、网页线路嗅探）、台标、频道行、节目单列表、PIN 键盘、信息条。
@@ -223,8 +224,8 @@ fun LiveVideo(
             Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(playing.message ?: "这个频道暂时无法播放", color = Color.White, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton({ tried = 1; vm.retry() }) { Text("重新连接", color = MaterialTheme.colorScheme.inversePrimary) }
-                    TextButton({ copyToClipboard(context, "myBox 直播诊断", liveDiagnostics(vm, playing), "已复制诊断信息") }) {
+                    TextButton({ tried = 1; vm.retry() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("重新连接", color = MaterialTheme.colorScheme.inversePrimary) }
+                    TextButton({ copyToClipboard(context, "myBox 直播诊断", liveDiagnostics(vm, playing), "已复制诊断信息") }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                         Text("复制诊断", color = Color.White)
                     }
                 }
@@ -431,7 +432,9 @@ fun EpgDateRow(
     LazyRow(modifier, state = state, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(dates) { d ->
             if (LocalIsTv.current) {
-                FilterChip(d == selected, { onSelect(d) }, label = { Text(dateLabel(d, today)) }, colors = contentChipColors())
+                ExactFocusSize {
+                    FilterChip(d == selected, { onSelect(d) }, label = { Text(dateLabel(d, today)) }, colors = contentChipColors(), modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                }
             } else {
                 // 手机：没有描边的胶囊，未选中是一层随内容色走的淡底（画面上是白、页面上是深色）
                 val base = LocalContentColor.current
@@ -590,10 +593,11 @@ fun PinPadDialog(groupName: String, onSubmit: (String, Boolean) -> Boolean, onDi
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { k ->
                                 if (k.isEmpty()) Spacer(Modifier.size(64.dp, 48.dp)) else {
+                                    val keyShape = RoundedCornerShape(if (tv) 12.dp else 24.dp)
                                     Surface(
                                         onClick = { if (k == "⌫") pin = pin.dropLast(1) else press(k) },
-                                        modifier = Modifier.size(64.dp, 48.dp).then(if (k == "1") Modifier.focusRequester(first) else Modifier),
-                                        shape = RoundedCornerShape(if (tv) 12.dp else 24.dp),
+                                        modifier = Modifier.size(64.dp, 48.dp).then(if (k == "1") Modifier.focusRequester(first) else Modifier).tvFocus(keyShape),
+                                        shape = keyShape,
                                         color = if (tv) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.onSurface.copy(alpha = .08f),
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
@@ -606,13 +610,13 @@ fun PinPadDialog(groupName: String, onSubmit: (String, Boolean) -> Boolean, onDi
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Checkbox(rememberIt, { rememberIt = it })
+                    Checkbox(rememberIt, { rememberIt = it }, modifier = Modifier.tvFocus(CircleShape))
                     Text("记住密码，以后不再询问", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onDismiss) { Text("取消") } },
+        dismissButton = { TextButton(onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         modifier = Modifier.onDigitKeys { d -> press(d.toString()) },
     )
 }
@@ -759,7 +763,7 @@ fun AddLiveAddressDialog(onDismiss: () -> Unit, onAdd: (name: String, url: Strin
                             runCatching { picker.launch(arrayOf("*/*")) }
                                 .onFailure { pickMessage = "设备上没有可用的文件选择器" }
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(50)),
                     ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Spacer(Modifier.width(8.dp))

@@ -71,6 +71,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -101,6 +102,7 @@ import com.github.mytv.box.data.PlayerSettings
 import com.github.mytv.box.tvbox.live.EpgProgramme
 import com.github.mytv.box.tvbox.live.LiveChannel
 import com.github.mytv.box.tvbox.sniff.Sniffer
+import com.github.mytv.box.ui.components.backKeyToHandler
 import com.github.mytv.box.ui.navigation.LivePlayerRoute
 import com.github.mytv.box.ui.player.ChoiceChips
 import com.github.mytv.box.ui.player.EngineOptions
@@ -136,6 +138,7 @@ import java.util.Date
 import java.util.Locale
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.FilterChipDefaults
@@ -145,6 +148,7 @@ import com.github.mytv.box.ui.player.PlayerTitleStyle
 import com.github.mytv.box.ui.player.VideoTint
 import com.github.mytv.box.ui.player.videoGlass
 import com.github.mytv.box.ui.player.onVideoAccent
+import com.github.mytv.box.ui.vod.tvFocus
 
 private enum class LiveOverlay { Channels, Epg, Settings }
 
@@ -345,7 +349,7 @@ private fun LivePlayerContent(container: AppContainer, vm: LiveViewModel, ui: Li
 
     BoxWithConstraints(
         Modifier.fillMaxSize().background(Color.Black)
-            .focusRequester(rootFocus).onPreviewKeyEvent(keyHandler).focusable(),
+            .focusRequester(rootFocus).onPreviewKeyEvent(keyHandler).backKeyToHandler().focusable(),
     ) {
         val width = constraints.maxWidth.toFloat()
         Box(
@@ -577,7 +581,7 @@ private fun LivePlayerContent(container: AppContainer, vm: LiveViewModel, ui: Li
             if (tv && ch != null && playing != null) {
                 // 电视：左日期列、右节目列表，左右键在日期与节目之间移动（设计稿 S13）
                 TvEpgPanel(
-                    vm, ui, ch, playing, zone, now, reminderTick,
+                    overlay == LiveOverlay.Epg, vm, ui, ch, playing, zone, now, reminderTick,
                     onRemind = { p -> toggleReminder(ch, p) },
                     onCatchup = { p -> vm.catchup(ch, playing.group, p); overlay = null },
                     onClose = { overlay = null },
@@ -672,6 +676,7 @@ fun hmRange(start: Long, end: Long, zone: java.time.ZoneId) = "${hm(start, zone)
  */
 @Composable
 private fun TvEpgPanel(
+    open: Boolean,
     vm: LiveViewModel,
     ui: LiveUi,
     ch: LiveChannel,
@@ -687,6 +692,21 @@ private fun TvEpgPanel(
     val today = vm.today()
     val days = vm.catchupDays(ch)
     val dates = epgDates(today, days)
+    fun isCurrent(p: EpgProgramme) = playing.catchup?.programme?.startMs == p.startMs || playing.catchup == null && p.contains(now)
+    // 打开时焦点落在正在播的节目上，这天没有就落在日期上；没人拿的话焦点留在画面上，方向键在面板里完全走不动。
+    // 正在播的可能排在很后面，要先滚过去那一行才会组合出来。收起的动画没放完又打开时面板还是原来那个，所以跟着 [open] 走
+    val listState = rememberLazyListState()
+    val currentFocus = remember { FocusRequester() }
+    val dateFocus = remember { FocusRequester() }
+    LaunchedEffect(open, ch.name, ui.programmes) {
+        if (!open) return@LaunchedEffect
+        val current = ui.programmes.indexOfFirst(::isCurrent)
+        if (current >= 0) {
+            listState.scrollToItem((current - 1).coerceAtLeast(0))
+            withFrameNanos {}
+        }
+        runCatching { (if (current >= 0) currentFocus else dateFocus).requestFocus() }
+    }
     Surface(Modifier.fillMaxHeight().width(720.dp), color = Color(0xF0141518), contentColor = Color.White) {
         Column(Modifier.fillMaxSize().padding(start = 40.dp, top = 27.dp, bottom = 20.dp, end = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -697,7 +717,7 @@ private fun TvEpgPanel(
                         style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = .7f),
                     )
                 }
-                IconButton(onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "收起", tint = Color.White) }
+                IconButton(onClose, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "收起", tint = Color.White) }
             }
             Spacer(Modifier.height(8.dp))
             Row(Modifier.weight(1f)) {
@@ -710,7 +730,8 @@ private fun TvEpgPanel(
                             shape = RoundedCornerShape(10.dp),
                             color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                             contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else Color.White,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).then(if (selected) Modifier.focusRequester(dateFocus) else Modifier)
+                                .tvFocus(RoundedCornerShape(10.dp), 1.04f),
                         ) {
                             Text(dateLabel(d, today), Modifier.padding(horizontal = 12.dp, vertical = 10.dp), style = MaterialTheme.typography.bodyLarge)
                         }
@@ -722,7 +743,7 @@ private fun TvEpgPanel(
                     if (ui.programmes.isEmpty()) {
                         Text(if (ui.epgLoading) "正在加载节目单…" else "暂无节目信息", color = Color.White.copy(alpha = .7f))
                     } else {
-                        LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             items(ui.programmes, key = { it.startMs }) { p ->
                                 val can = vm.canCatchup(ch, p)
                                 val replaying = playing.catchup?.programme?.startMs == p.startMs
@@ -730,7 +751,7 @@ private fun TvEpgPanel(
                                 ProgrammeRow(
                                     p, zone, now, can, replaying,
                                     onClick = { if (can && !p.isFuture(now)) onCatchup(p) },
-                                    anchor = replaying || playing.catchup == null && p.contains(now), focusOnAnchor = true,
+                                    focusRequester = if (isCurrent(p)) currentFocus else null, anchor = isCurrent(p),
                                     reminderSet = set,
                                     onRemind = if (p.isFuture(now)) ({ onRemind(p) }) else null,
                                 )

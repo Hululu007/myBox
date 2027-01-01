@@ -64,6 +64,8 @@ import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
 import com.github.mytv.box.ui.player.formatTime
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.rowFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
 
 private fun DlnaCast.stateLabel(): String = when {
@@ -82,7 +84,7 @@ private fun DlnaCast.stateLabel(): String = when {
 fun CastMiniBar(cast: DlnaCast, onToggle: () -> Unit, onStop: () -> Unit, onExpand: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onExpand,
-        modifier = modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+        modifier = modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth().tvFocus(RoundedCornerShape(20.dp), 1.03f),
         shape = RoundedCornerShape(20.dp), color = Color(0xF0202226), contentColor = Color.White, shadowElevation = 8.dp,
     ) {
         Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -129,7 +131,7 @@ fun CastControlScreen(container: AppContainer, back: () -> Unit) {
             if (c == null) {
                 Text("现在没有在投屏", style = MaterialTheme.typography.titleMedium)
                 Text("在播放页右上角点投屏图标，选一台电视。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Button(back) { Text("返回") }
+                Button(back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("返回") }
                 return@Column
             }
             if (isTv) {
@@ -152,6 +154,7 @@ fun CastControlScreen(container: AppContainer, back: () -> Unit) {
                             scope.launch { cast.dlnaSeek(target) }
                         },
                         enabled = c.canSeek,
+                        modifier = Modifier.rowFocus(RoundedCornerShape(50)),
                     )
                     Row {
                         Text(formatTime(dragging?.let { (it * c.durationMs).toLong() } ?: c.positionMs), style = MaterialTheme.typography.labelMedium)
@@ -163,11 +166,12 @@ fun CastControlScreen(container: AppContainer, back: () -> Unit) {
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ scope.launch { cast.dlnaSeek(c.positionMs - 10_000) } }, enabled = c.canSeek) { Icon(Icons.Rounded.Replay10, "后退 10 秒") }
-                FilledIconButton({ scope.launch { cast.dlnaToggle() } }, Modifier.size(72.dp), shape = if (c.playing) RoundedCornerShape(22.dp) else CircleShape) {
+                IconButton({ scope.launch { cast.dlnaSeek(c.positionMs - 10_000) } }, enabled = c.canSeek, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Replay10, "后退 10 秒") }
+                val toggleShape = if (c.playing) RoundedCornerShape(22.dp) else CircleShape
+                FilledIconButton({ scope.launch { cast.dlnaToggle() } }, Modifier.size(72.dp).tvFocus(toggleShape), shape = toggleShape) {
                     Icon(if (c.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (c.playing) "暂停" else "播放", Modifier.size(36.dp))
                 }
-                IconButton({ scope.launch { cast.dlnaSeek(c.positionMs + 10_000) } }, enabled = c.canSeek) { Icon(Icons.Rounded.Forward10, "前进 10 秒") }
+                IconButton({ scope.launch { cast.dlnaSeek(c.positionMs + 10_000) } }, enabled = c.canSeek, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Forward10, "前进 10 秒") }
             }
 
             c.volume?.let { v ->
@@ -183,7 +187,7 @@ fun CastControlScreen(container: AppContainer, back: () -> Unit) {
                             volumeDrag = null
                             scope.launch { cast.dlnaVolume(target) }
                         },
-                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp).rowFocus(RoundedCornerShape(50)),
                     )
                     Icon(Icons.AutoMirrored.Rounded.VolumeUp, null)
                 }
@@ -196,10 +200,10 @@ fun CastControlScreen(container: AppContainer, back: () -> Unit) {
                         back()
                     }
                 },
-                Modifier.fillMaxWidth().then(if (isTv) Modifier else Modifier.height(56.dp)),
+                Modifier.fillMaxWidth().then(if (isTv) Modifier else Modifier.height(56.dp)).tvFocus(RoundedCornerShape(50)),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
             ) { Text("停止投放，回到手机上接着看") }
-            TextButton({ cast.dlnaDetach(); back() }) { Text("断开（电视继续播放）") }
+            TextButton({ cast.dlnaDetach(); back() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("断开（电视继续播放）") }
         }
     }
     if (isTv) {

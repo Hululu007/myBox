@@ -1,0 +1,188 @@
+package com.github.mytv.box.ui.vod
+
+import android.app.Application
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.media3.common.Format
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
+import com.github.mytv.box.ui.components.backKeyToHandler
+import com.github.mytv.box.ui.library.common.LibTextField
+import com.github.mytv.box.ui.player.ActionRow
+import com.github.mytv.box.ui.player.AutoChangeOverlay
+import com.github.mytv.box.ui.player.AutoChangePrompt
+import com.github.mytv.box.ui.player.MediaInfoContent
+import com.github.mytv.box.ui.player.SidePanel
+import com.github.mytv.box.ui.theme.LocalIsTv
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** 电视播放页的面板和表单：方向键走到头不丢焦点，输入框走得出来，返回一下就关。 */
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class, qualifiers = "w960dp-h540dp-land")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class TvPanelKeysTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var open by mutableStateOf(true)
+
+    /** 播放页：底下是功能行，面板盖在上面。走到最后一项再按「下」，原来焦点跑到被面板挡住的按钮上。 */
+    @Test
+    fun panelKeepsFocusAtTheEnd() {
+        player()
+        compose.onNodeWithText("重播").requestFocus()
+        for (key in listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight, Key.DirectionLeft)) {
+            press(key)
+            compose.onNode(isFocused()).assert(hasText("定时关闭"))
+        }
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        compose.onNode(isFocused()).assert(hasText("重播"))
+    }
+
+    /** 拦的只是方向键：面板关掉后，焦点照样交回画面。 */
+    @Test
+    fun backClosesPanelAtOnceAndReturnsFocus() {
+        player()
+        compose.onNodeWithText("定时关闭").requestFocus()
+        press(Key.Back)
+        assertEquals(false, open)
+        compose.onNodeWithTag("page").assertIsFocused()
+    }
+
+    @Test
+    fun textFieldLetsUpAndDownThrough() {
+        show {
+            Column {
+                TextButton({}) { Text("上面") }
+                LibTextField("", {}, Modifier.testTag("field"))
+                TextButton({}) { Text("下面") }
+            }
+        }
+        compose.onNodeWithText("上面").requestFocus()
+        press(Key.DirectionDown)
+        compose.onNodeWithTag("field").assertIsFocused()
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasText("下面"))
+        press(Key.DirectionUp)
+        press(Key.DirectionUp)
+        compose.onNode(isFocused()).assert(hasText("上面"))
+    }
+
+    /** 换源提示：面板开着时不抢焦点，面板关掉后落在「立即换」，方向键只在三个按钮之间走。 */
+    @Test
+    fun autoChangePromptWaitsForPanelAndKeepsFocus() {
+        show {
+            BackHandler(open) { open = false }
+            Box(Modifier.fillMaxSize()) {
+                AutoChangeOverlay(
+                    AutoChangePrompt("这条线路播不了", "", "本站「线路二」线路", auto = true, secondsLeft = 3, nextLine = "线路二"),
+                    {}, {}, {}, Modifier.align(Alignment.Center), takeFocus = !open,
+                )
+                TextButton({}, Modifier.align(Alignment.BottomStart)) { Text("选集") }
+                if (open) SidePanel("更多", "", { open = false }, Modifier.align(Alignment.CenterEnd)) { ActionRow("重播", "从头开始", Icons.Rounded.Refresh) {} }
+            }
+        }
+        compose.onNode(isFocused()).assert(hasText("重播"))
+        compose.runOnIdle { open = false }
+        compose.waitForIdle()
+        compose.onNode(isFocused()).assert(hasText("立即换"))
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasText("立即换"))
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused()).assert(hasText("重试本线路"))
+    }
+
+    /** 「播放信息」没有能点的东西，焦点也得进面板，不能留在背后的按钮上。 */
+    @Test
+    fun mediaInfoTakesFocus() {
+        val video = Format.Builder().setSampleMimeType(MimeTypes.VIDEO_H264).setWidth(1280).setHeight(720).build()
+        val audio = Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).setChannelCount(2).build()
+        show {
+            Box(Modifier.fillMaxSize()) {
+                TextButton({}, Modifier.align(Alignment.BottomEnd)) { Text("信息") }
+                SidePanel("播放信息", "", {}, Modifier.align(Alignment.CenterEnd)) { MediaInfoContent(Tracks.EMPTY, video, audio, VideoSize(1280, 720)) }
+            }
+        }
+        compose.onNode(isFocused()).assert(hasAnyDescendant(hasText("分辨率")))
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasAnyDescendant(hasText("声道")))
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasAnyDescendant(hasText("声道")))
+    }
+
+    private fun player() = show {
+        val page = remember { FocusRequester() }
+        LaunchedEffect(open) { if (!open) page.requestFocus() }
+        BackHandler(open) { open = false }
+        Box(Modifier.fillMaxSize().testTag("page").focusRequester(page).backKeyToHandler().focusable()) {
+            TextButton({}, Modifier.align(Alignment.BottomEnd)) { Text("更多") }
+            TextButton({}, Modifier.align(Alignment.BottomStart)) { Text("选集") }
+            if (open) {
+                SidePanel("更多", "", { open = false }, Modifier.align(Alignment.CenterEnd)) {
+                    ActionRow("重播", "从头开始", Icons.Rounded.Refresh) {}
+                    ActionRow("定时关闭", "没有设置", Icons.Rounded.Refresh) {}
+                }
+            }
+        }
+    }
+
+    private fun show(content: @Composable () -> Unit) {
+        lateinit var input: InputModeManager
+        compose.setContent {
+            input = LocalInputModeManager.current
+            CompositionLocalProvider(LocalIsTv provides true, content = content)
+        }
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        compose.waitForIdle()
+    }
+
+    private fun press(key: Key) {
+        compose.onNode(isFocused()).performKeyInput { pressKey(key) }
+        compose.waitForIdle()
+    }
+}

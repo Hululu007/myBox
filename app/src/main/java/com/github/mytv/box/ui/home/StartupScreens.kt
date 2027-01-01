@@ -124,6 +124,7 @@ import com.github.mytv.box.ui.vod.DiagnosticsCard
 import com.github.mytv.box.ui.vod.LocalPathStatus
 import com.github.mytv.box.ui.vod.QrCode
 import com.github.mytv.box.ui.vod.RemoteKeyboard
+import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.LoadFailure
 import com.github.mytv.box.vod.LoadProgress
@@ -472,7 +473,7 @@ fun ConfigErrorScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
-            confirmButton = { TextButton(onClick = { showRaw = false }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { showRaw = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") } },
         )
     }
     if (keyDialog && onKey != null) {
@@ -518,8 +519,8 @@ private fun KeyDialog(name: String, initial: String, onDismiss: () -> Unit, onSu
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { if (key.isNotBlank()) onSubmit(key) }, enabled = key.isNotBlank()) { Text("解密并加载") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = { if (key.isNotBlank()) onSubmit(key) }, enabled = key.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("解密并加载") } },
+        dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
 }
 
@@ -852,6 +853,7 @@ private fun TvWelcome(
                         DropdownMenuItem(
                             text = { Text(h.url, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             onClick = { historyOpen = false; text = h.url },
+                            modifier = Modifier.menuFocus(),
                         )
                     }
                 }
@@ -884,6 +886,6 @@ fun PushDialog(onDismiss: () -> Unit) {
                 Text(address, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("好") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("好") } },
     )
 }

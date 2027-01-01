@@ -60,6 +60,7 @@ import kotlinx.coroutines.withTimeout
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.shape.CircleShape
 import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.TvBelowTopBar
@@ -195,9 +196,9 @@ fun FolderScreen(container: AppContainer, route: FolderRoute, open: (NavKey) -> 
                             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     },
-                    navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
+                    navigationIcon = { IconButton(onClick = back, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
                     actions = {
-                        IconButton(onClick = { list = !asList }) {
+                        IconButton(onClick = { list = !asList }, modifier = Modifier.tvFocus(CircleShape)) {
                             Icon(if (asList) Icons.Rounded.GridView else Icons.Rounded.ViewAgenda, if (asList) "网格" else "列表")
                         }
                     },

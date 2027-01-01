@@ -126,8 +126,8 @@ fun ImportSheet(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    TextButton(onClick = onDismiss, enabled = !busy) { Text("取消") }
-                    Button(onClick = ::confirm, enabled = !busy, shape = RoundedCornerShape(50)) {
+                    TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
+                    Button(onClick = ::confirm, enabled = !busy, shape = RoundedCornerShape(50), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(if (busy) "正在导入…" else "确认导入")

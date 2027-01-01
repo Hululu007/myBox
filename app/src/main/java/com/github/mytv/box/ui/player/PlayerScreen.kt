@@ -132,6 +132,7 @@ import com.github.mytv.box.data.ExternalPlayer
 import com.github.mytv.box.data.PlaybackKernel
 import com.github.mytv.box.data.PlayerSettings
 import com.github.mytv.box.diag.AppLog
+import com.github.mytv.box.ui.components.backKeyToHandler
 import com.github.mytv.box.vod.CandidateOrder
 import com.github.mytv.box.vod.CandidateSort
 import com.github.mytv.box.vod.PlaybackPresence
@@ -184,6 +185,8 @@ import com.github.mytv.box.ui.theme.AmbientShade
 import com.github.mytv.box.ui.theme.SectionTitleStyle
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
+import com.github.mytv.box.ui.vod.rowFocus
+import com.github.mytv.box.ui.vod.tvFocus
 
 /** 这一页开着时后台搜站让路（见 [PlaybackPresence]）。 */
 @Composable
@@ -625,9 +628,10 @@ private fun PlayerContent(
         seekPreview = null
         seekCommitAt = 0
     }
-    // 焦点：没有面板时回到根（电视遥控器的按键都从这里分发）
+    // 焦点：没有面板时回到根（电视遥控器的按键都从这里分发）；换源提示、解析页、失败页上有按钮，由它们自己接焦点
+    val overlayTakesFocus = ui.autoChange != null || ui.phase is PlayerPhase.Resolving || ui.phase is PlayerPhase.NeedsSniff || ui.phase is PlayerPhase.Failed
     LaunchedEffect(panel, tvRow) {
-        if (panel == null && !tvRow) runCatching { rootFocus.requestFocus() }
+        if (panel == null && !tvRow && !overlayTakesFocus) runCatching { rootFocus.requestFocus() }
         if (panel == null && tvRow) runCatching { rowFocus.requestFocus() }
     }
 
@@ -874,6 +878,8 @@ private fun PlayerContent(
                 if (down) poke()
                 return@handler code != AndroidKeyEvent.KEYCODE_BACK
             }
+            // 换源提示拿着焦点：方向键和 OK 留给它的三个按钮，不当成快进、暂停
+            if (ui.autoChange != null) return@handler false
             if (tvRow) {
                 if (code == AndroidKeyEvent.KEYCODE_DPAD_UP) {
                     if (down) {
@@ -1290,13 +1296,13 @@ private fun PlayerContent(
                     p.steps, p.current, sniffing = false, onCancel = back, onSkip = vm::skipStep,
                     onSwitchLine = if (hasLines) ({ panel = PlayerPanel.Lines }) else null,
                     onSwitchSource = if (route is VodPlayerRoute) ({ openChangeSource() }) else null,
-                    modifier = m.background(Color.Black),
+                    modifier = m.background(Color.Black), takeFocus = panel == null,
                 )
                 is PlayerPhase.NeedsSniff -> ParseProgressView(
                     p.steps, p.stepIndex, sniffing = true, onCancel = back, onSkip = vm::skipStep,
                     onSwitchLine = if (hasLines) ({ panel = PlayerPanel.Lines }) else null,
                     onSwitchSource = if (route is VodPlayerRoute) ({ openChangeSource() }) else null,
-                    modifier = m.background(Color.Black),
+                    modifier = m.background(Color.Black), takeFocus = panel == null,
                     sniffer = { sm ->
                         WebSniffer(
                             p.pages, p.pageIndex, p.concurrent, sniffer, p.siteClick,
@@ -1311,7 +1317,7 @@ private fun PlayerContent(
                 )
                 is PlayerPhase.Failed -> PlaybackFailedView(
                     p, failureActions, onRetry = vm::retry,
-                    onCopyDiagnostics = { copyText(context, "myBox 播放诊断", p.diagnostics) }, onBack = back, modifier = m,
+                    onCopyDiagnostics = { copyText(context, "myBox 播放诊断", p.diagnostics) }, onBack = back, modifier = m, takeFocus = panel == null,
                 )
                 is PlayerPhase.Ready -> Unit
             }
@@ -1321,6 +1327,7 @@ private fun PlayerContent(
             .fillMaxSize()
             .focusRequester(rootFocus)
             .onPreviewKeyEvent(keyHandler)
+            .backKeyToHandler()
             .focusable()
 
         if (pipMode) {
@@ -1410,7 +1417,7 @@ private fun PlayerContent(
                 onOpenItem = { item -> (route as? VodPlayerRoute)?.let { open(DetailRoute(it.siteKey, item.vodId, item.vodName, item.vodPic)) } },
             )
             ui.autoChange?.let { prompt ->
-                AutoChangeOverlay(prompt, vm::cancelAutoChange, vm::retryLine, vm::changeNow, Modifier.align(Alignment.Center))
+                AutoChangeOverlay(prompt, vm::cancelAutoChange, vm::retryLine, vm::changeNow, Modifier.align(Alignment.Center), takeFocus = panel == null)
             }
             castBar(Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
             return@BoxWithConstraints
@@ -1594,7 +1601,7 @@ private fun PlayerContent(
             }
             // 自动换源提示（S09）：3 秒倒计时，不随控制层淡出
             ui.autoChange?.let { prompt ->
-                AutoChangeOverlay(prompt, vm::cancelAutoChange, vm::retryLine, vm::changeNow, Modifier.align(Alignment.Center))
+                AutoChangeOverlay(prompt, vm::cancelAutoChange, vm::retryLine, vm::changeNow, Modifier.align(Alignment.Center), takeFocus = panel == null)
             }
             if (ui.phase !is PlayerPhase.Ready && !isTv) {
                 VideoGlassButton(Icons.AutoMirrored.Rounded.ArrowBack, "返回", back, Modifier.safeDrawingPadding().padding(12.dp))
@@ -1887,8 +1894,8 @@ private fun DanmakuInputDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) 
                     placeholder = { Text("说点什么…") }, shape = GlassFieldShape, colors = glassFieldColors(),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onDismiss) { Text("取消") }
-                    TextButton(enabled = draft.isNotBlank(), onClick = { onSend(draft); onDismiss() }) { Text("发送") }
+                    TextButton(onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
+                    TextButton(enabled = draft.isNotBlank(), onClick = { onSend(draft); onDismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("发送") }
                 }
             }
         }

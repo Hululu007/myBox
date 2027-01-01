@@ -93,6 +93,7 @@ import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.TvBelowTopBar
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.AmbientShade
 import com.github.mytv.box.ui.theme.FilmTitleXlStyle
 import com.github.mytv.box.ui.theme.GlassLevel
@@ -101,6 +102,7 @@ import com.github.mytv.box.ui.theme.PanelShape
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
 import com.github.mytv.box.ui.theme.glassSegment
+import com.github.mytv.box.ui.vod.tvFocus
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -402,7 +404,7 @@ fun LibraryPage(
                         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
                 actions = actions,
             )
         },
@@ -540,7 +542,7 @@ fun tvOr(color: Color): Color = if (LocalIsTv.current) color else Color.Transpar
 
 /**
  * 输入框：手机是玻璃填充式（设计稿 `.app.v7 .field`：标签放在框内、22 dp 圆角、没有下划线），
- * 电视保持原来的描边输入框（[tvShape] 为空时是默认圆角）。
+ * 电视保持原来的描边输入框（[tvShape] 为空时是默认圆角），按上 / 下能离开输入框。
  */
 @Composable
 fun LibTextField(
@@ -565,7 +567,7 @@ fun LibTextField(
 ) {
     if (LocalIsTv.current) {
         OutlinedTextField(
-            value = value, onValueChange = onValueChange, modifier = modifier, enabled = enabled, readOnly = readOnly,
+            value = value, onValueChange = onValueChange, modifier = modifier.tvDpadExit(), enabled = enabled, readOnly = readOnly,
             label = label, placeholder = placeholder, leadingIcon = leadingIcon, trailingIcon = trailingIcon,
             supportingText = supportingText, isError = isError, visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions, keyboardActions = keyboardActions, singleLine = singleLine,

@@ -193,8 +193,8 @@ fun DownloadsScreen(container: AppContainer, open: (NavKey) -> Unit, back: () ->
             onDismissRequest = { confirm = null },
             title = { Text("删除这一集？") },
             text = { Text("《${t.vodName}》${t.episodeName}，已下载的文件一起删除。") },
-            confirmButton = { TextButton(onClick = { container.downloads.delete(t.id); confirm = null }) { Text("删除") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { container.downloads.delete(t.id); confirm = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") } },
+            dismissButton = { TextButton(onClick = { confirm = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }

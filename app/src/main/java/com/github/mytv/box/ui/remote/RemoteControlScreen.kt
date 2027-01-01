@@ -107,6 +107,8 @@ import com.github.mytv.box.remote.control.RemoteCommands
 import com.github.mytv.box.remote.control.RemoteDevice
 import com.github.mytv.box.remote.control.RemoteKey
 import com.github.mytv.box.ui.player.formatTime
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -174,27 +176,29 @@ fun RemoteControlScreen(container: AppContainer, route: RemoteControlRoute, open
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://${device.address}/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         .onFailure { message("没有可用的浏览器") }
                 },
+                modifier = Modifier.menuFocus(),
             )
             DropdownMenuItem(
                 text = { Text("换一台电视") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) },
                 onClick = { menu = false; open(NearbyTvsRoute()) },
+                modifier = Modifier.menuFocus(),
             )
         }
     }
     val topBar: @Composable () -> Unit = {
         if (tv) {
             TopAppBar(
-                navigationIcon = { IconButton(back) { Icon(Icons.Rounded.KeyboardArrowDown, "收起") } },
+                navigationIcon = { IconButton(back, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.KeyboardArrowDown, "收起") } },
                 title = {
                     SingleChoiceSegmentedButtonRow(Modifier.width(220.dp)) {
                         listOf("遥控", "推送").forEachIndexed { i, label ->
-                            SegmentedButton(tab == i, { tab = i }, SegmentedButtonDefaults.itemShape(i, 2), label = { Text(label) })
+                            SegmentedButton(tab == i, { tab = i }, SegmentedButtonDefaults.itemShape(i, 2), label = { Text(label) }, modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(i, 2)))
                         }
                     }
                 },
                 actions = {
                     Box {
-                        IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, "更多") }
+                        IconButton({ menu = true }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.MoreVert, "更多") }
                         moreMenu()
                     }
                 },
@@ -230,7 +234,7 @@ fun RemoteControlScreen(container: AppContainer, route: RemoteControlRoute, open
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("「$name」是 TVBox 类应用", style = MaterialTheme.typography.titleMedium)
                             Text("它只能接收推送（搜索词、配置、播放链接），不能用方向键遥控。", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Button({ tab = 1 }) { Text("去推送") }
+                            Button({ tab = 1 }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("去推送") }
                         }
                     }
                 } else {
@@ -256,7 +260,7 @@ fun RemoteControlScreen(container: AppContainer, route: RemoteControlRoute, open
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        TextButton({ open(NearbyTvsRoute()) }) { Text("更换") }
+                        TextButton({ open(NearbyTvsRoute()) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("更换") }
                     }
                 }
                 PushPanel(container, device, onResult = ::message)
@@ -341,13 +345,14 @@ private fun NowPlayingCard(deviceName: String, now: NowPlaying?, onSeek: (Long) 
 @Composable
 private fun Transport(playing: Boolean, onCommand: (String, Long?) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        IconButton({ onCommand(RemoteCommands.PREVIOUS, null) }) { Icon(Icons.Rounded.SkipPrevious, "上一集") }
-        IconButton({ onCommand(RemoteCommands.SEEK_BY, -10_000) }) { Icon(Icons.Rounded.Replay10, "后退 10 秒") }
-        FilledIconButton({ onCommand(RemoteCommands.TOGGLE, null) }, Modifier.size(64.dp), shape = if (playing) RoundedCornerShape(20.dp) else CircleShape) {
+        IconButton({ onCommand(RemoteCommands.PREVIOUS, null) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.SkipPrevious, "上一集") }
+        IconButton({ onCommand(RemoteCommands.SEEK_BY, -10_000) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Replay10, "后退 10 秒") }
+        val toggleShape = if (playing) RoundedCornerShape(20.dp) else CircleShape
+        FilledIconButton({ onCommand(RemoteCommands.TOGGLE, null) }, Modifier.size(64.dp).tvFocus(toggleShape), shape = toggleShape) {
             Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "暂停" else "播放", Modifier.size(32.dp))
         }
-        IconButton({ onCommand(RemoteCommands.SEEK_BY, 10_000) }) { Icon(Icons.Rounded.Forward10, "前进 10 秒") }
-        IconButton({ onCommand(RemoteCommands.NEXT, null) }) { Icon(Icons.Rounded.SkipNext, "下一集") }
+        IconButton({ onCommand(RemoteCommands.SEEK_BY, 10_000) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Forward10, "前进 10 秒") }
+        IconButton({ onCommand(RemoteCommands.NEXT, null) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.SkipNext, "下一集") }
     }
 }
 
@@ -377,7 +382,7 @@ private fun DPadArea(onKey: (RemoteKey) -> Unit) {
 @Composable
 private fun SideKey(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     // 手机：玻璃圆钮
-    if (LocalIsTv.current) FilledTonalIconButton(onClick, Modifier.size(52.dp)) { Icon(icon, label) }
+    if (LocalIsTv.current) FilledTonalIconButton(onClick, Modifier.size(52.dp).tvFocus(CircleShape)) { Icon(icon, label) }
     else GlassIconButton(icon, label, onClick = onClick, size = 52.dp)
 }
 
@@ -386,12 +391,12 @@ private fun DPad(onKey: (RemoteKey) -> Unit, size: Dp) {
     // 手机（设计稿 S17）：方向盘是一整块玻璃圆盘
     Box(Modifier.size(size).clip(CircleShape).then(if (LocalIsTv.current) Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh) else Modifier.glass(CircleShape))) {
         val arrow = Modifier.size(64.dp)
-        IconButton({ onKey(RemoteKey.UP) }, arrow.align(Alignment.TopCenter)) { Icon(Icons.Rounded.KeyboardArrowUp, "上", Modifier.size(36.dp)) }
-        IconButton({ onKey(RemoteKey.DOWN) }, arrow.align(Alignment.BottomCenter)) { Icon(Icons.Rounded.KeyboardArrowDown, "下", Modifier.size(36.dp)) }
-        IconButton({ onKey(RemoteKey.LEFT) }, arrow.align(Alignment.CenterStart)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "左", Modifier.size(36.dp)) }
-        IconButton({ onKey(RemoteKey.RIGHT) }, arrow.align(Alignment.CenterEnd)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "右", Modifier.size(36.dp)) }
+        IconButton({ onKey(RemoteKey.UP) }, arrow.align(Alignment.TopCenter).tvFocus(CircleShape)) { Icon(Icons.Rounded.KeyboardArrowUp, "上", Modifier.size(36.dp)) }
+        IconButton({ onKey(RemoteKey.DOWN) }, arrow.align(Alignment.BottomCenter).tvFocus(CircleShape)) { Icon(Icons.Rounded.KeyboardArrowDown, "下", Modifier.size(36.dp)) }
+        IconButton({ onKey(RemoteKey.LEFT) }, arrow.align(Alignment.CenterStart).tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "左", Modifier.size(36.dp)) }
+        IconButton({ onKey(RemoteKey.RIGHT) }, arrow.align(Alignment.CenterEnd).tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "右", Modifier.size(36.dp)) }
         FilledIconButton(
-            { onKey(RemoteKey.OK) }, Modifier.size(size * 0.4f).align(Alignment.Center), shape = CircleShape,
+            { onKey(RemoteKey.OK) }, Modifier.size(size * 0.4f).align(Alignment.Center).tvFocus(CircleShape), shape = CircleShape,
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = MaterialTheme.colorScheme.primary),
         ) { Text("OK", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
     }
@@ -406,17 +411,17 @@ private fun QuickActions(onCommand: (String, Long?) -> Unit) {
     val shape = RoundedCornerShape(if (tv) 16.dp else 20.dp)
     val tonal = if (tv) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .42f))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilledTonalButton({ onCommand(RemoteCommands.EPISODES, null) }, Modifier.weight(1f), shape = shape, contentPadding = padding, colors = tonal) {
+        FilledTonalButton({ onCommand(RemoteCommands.EPISODES, null) }, Modifier.weight(1f).tvFocus(shape), shape = shape, contentPadding = padding, colors = tonal) {
             QuickLabel(Icons.AutoMirrored.Rounded.PlaylistPlay, "选集")
         }
-        FilledTonalButton({ onCommand(RemoteCommands.SOURCES, null) }, Modifier.weight(1f), shape = shape, contentPadding = padding, colors = tonal) {
+        FilledTonalButton({ onCommand(RemoteCommands.SOURCES, null) }, Modifier.weight(1f).tvFocus(shape), shape = shape, contentPadding = padding, colors = tonal) {
             QuickLabel(Icons.Rounded.SwapHoriz, "换源")
         }
-        FilledTonalButton({ onCommand(RemoteCommands.SUBTITLES, null) }, Modifier.weight(1f), shape = shape, contentPadding = padding, colors = tonal) {
+        FilledTonalButton({ onCommand(RemoteCommands.SUBTITLES, null) }, Modifier.weight(1f).tvFocus(shape), shape = shape, contentPadding = padding, colors = tonal) {
             QuickLabel(Icons.Rounded.Subtitles, "字幕")
         }
         OutlinedButton(
-            { onCommand(RemoteCommands.STOP, null) }, Modifier.weight(1f), shape = shape, contentPadding = padding,
+            { onCommand(RemoteCommands.STOP, null) }, Modifier.weight(1f).tvFocus(shape), shape = shape, contentPadding = padding,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error),
         ) {

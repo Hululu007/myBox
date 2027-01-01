@@ -34,10 +34,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -104,6 +106,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -162,6 +166,10 @@ import com.github.mytv.box.ui.library.common.isTwoPane
 import com.github.mytv.box.ui.library.emby.Load
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.rememberLoadFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -385,6 +393,7 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                                     leadingIcon = { Icon(d.type.icon(), null) },
                                     trailingIcon = { if (d.id == route.driveId) Icon(Icons.Rounded.Check, null) },
                                     onClick = { switcherOpen = false; if (d.id != route.driveId) nav.replace(DriveBrowseRoute(d.id)) },
+                                    modifier = Modifier.menuFocus(),
                                 )
                             }
                         }
@@ -396,19 +405,21 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                         PageAction(Icons.Rounded.MoreVert, "更多", onClick = { menuOpen = true })
                         DropdownMenu(menuOpen, { menuOpen = false }) {
                             if (rootHere != null) {
-                                DropdownMenuItem(text = { Text("查看影视库「${rootHere.name}」") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMosaic, null) }, onClick = { menuOpen = false; nav.open(LibraryWallRoute(rootHere.id, rootHere.name)) })
+                                DropdownMenuItem(text = { Text("查看影视库「${rootHere.name}」") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMosaic, null) }, onClick = { menuOpen = false; nav.open(LibraryWallRoute(rootHere.id, rootHere.name)) }, modifier = Modifier.menuFocus())
                             } else if (!isVirtualPath(route.path)) {
-                                DropdownMenuItem(text = { Text("整理成影视库") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMosaic, null) }, onClick = { menuOpen = false; nav.open(LibrarySetupRoute(route.driveId, route.path)) })
+                                DropdownMenuItem(text = { Text("整理成影视库") }, leadingIcon = { Icon(Icons.Rounded.AutoAwesomeMosaic, null) }, onClick = { menuOpen = false; nav.open(LibrarySetupRoute(route.driveId, route.path)) }, modifier = Modifier.menuFocus())
                             }
-                            DropdownMenuItem(text = { Text("刷新") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { menuOpen = false; model.load() })
+                            DropdownMenuItem(text = { Text("刷新") }, leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, onClick = { menuOpen = false; model.load() }, modifier = Modifier.menuFocus())
                             if (drive?.type == DriveType.WebDav || drive?.type == DriveType.AList) {
-                                if (drive?.group != DriveGroup.Config) DropdownMenuItem(text = { Text("编辑位置") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menuOpen = false; nav.open(DriveFormRoute(drive!!.type.name, route.driveId)) })
+                                if (drive?.group != DriveGroup.Config) DropdownMenuItem(text = { Text("编辑位置") }, leadingIcon = { Icon(Icons.Rounded.Edit, null) }, onClick = { menuOpen = false; nav.open(DriveFormRoute(drive!!.type.name, route.driveId)) }, modifier = Modifier.menuFocus())
                             }
                         }
                     }
     }
+    // 电视：按「重试」、输完目录密码后，焦点等目录出来落到第一个文件上；空目录里没有文件，落到上面的路径条
+    val follow = rememberLoadFocus(route, busy = state is Load.Loading, failed = state is Load.Failed, count = if (ready != null) 1 else 0)
     val body: @Composable (PaddingValues) -> Unit = { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.focusRequester(follow.area).fillMaxSize().padding(padding)) {
             Breadcrumbs(drive, route, onClick = { p -> nav.toDrivePath(route.driveId, p) })
             if (searchOpen) {
                 LibTextField(
@@ -424,7 +435,10 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                 onGrid = { scope.launch { container.media.settings.setBrowse(grid = !prefs.browseGrid) } },
             )
             when (val s = state) {
-                Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                Load.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    follow.Holder()
+                    LoadingIndicator()
+                }
                 is Load.Failed -> {
                     val secondary: Pair<String, () -> Unit>? = when {
                         s.kind == MediaErrorKind.PasswordRequired -> "输入密码" to { askPassword = true }
@@ -432,7 +446,10 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                             "修改账号" to { nav.open(DriveFormRoute(drive!!.type.name, route.driveId)) }
                         else -> null
                     }
-                    MessageBox(Icons.Rounded.FolderOpen, "打不开这个目录", smbErrorText(s), primary = "重试" to { model.load() }, secondary = secondary)
+                    MessageBox(
+                        Icons.Rounded.FolderOpen, "打不开这个目录", smbErrorText(s),
+                        primary = "重试" to { follow.start(); model.load() }, secondary = secondary, primaryModifier = Modifier.focusRequester(follow.button),
+                    )
                 }
                 is Load.Ready -> ListDetailPanes(
                     showDetail = false,
@@ -440,7 +457,7 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                     list = {
                         BrowseList(
                             container = container, driveId = route.driveId,
-                            rows = shownRows, grid = prefs.browseGrid, records = records, selectedPath = selectedPath,
+                            rows = shownRows, grid = prefs.browseGrid, records = records, selectedPath = selectedPath, first = follow.card,
                             footer = buildList {
                                 if (hiddenSubs > 0 || hiddenOther > 0) add("已隐藏 " + listOfNotNull(hiddenSubs.takeIf { it > 0 }?.let { "$it 个字幕文件" }, hiddenOther.takeIf { it > 0 }?.let { "$it 个其他文件" }).joinToString("和"))
                                 if (s.value.truncated) add("这个目录太大，只显示前 2000 项。用右上角的搜索找文件。")
@@ -484,7 +501,7 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
             snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
-                    navigationIcon = { IconButton(onClick = nav::back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
+                    navigationIcon = { IconButton(onClick = nav::back, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回") } },
                     title = switcher,
                     actions = barActions,
                 )
@@ -558,7 +575,7 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { actionsFor = null }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { actionsFor = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") } },
         )
     }
     renameFor?.let { e ->
@@ -571,9 +588,9 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                 TextButton(enabled = name.isNotBlank() && name != e.name && !name.contains('/'), onClick = {
                     renameFor = null
                     scope.launch { runCatching { model.rename(e, name.trim()) }.onFailure { toast(it.message ?: "重命名失败") } }
-                }) { Text("重命名") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("重命名") }
             },
-            dismissButton = { TextButton(onClick = { renameFor = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { renameFor = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     moveFor?.let { e ->
@@ -591,9 +608,9 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                 TextButton(enabled = target.isNotBlank() && MediaPaths.normalize(target) != MediaPaths.parent(e.path), onClick = {
                     moveFor = null
                     scope.launch { runCatching { model.move(e, MediaPaths.normalize(target)) }.onFailure { toast(it.message ?: "移动失败") } }
-                }) { Text("移动") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("移动") }
             },
-            dismissButton = { TextButton(onClick = { moveFor = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { moveFor = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     deleteFor?.let { e ->
@@ -605,9 +622,9 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
                 TextButton(onClick = {
                     deleteFor = null
                     scope.launch { runCatching { model.delete(e) }.onFailure { toast(it.message ?: "删除失败") } }
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deleteFor = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { deleteFor = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     if (askPassword) {
@@ -617,8 +634,8 @@ fun DriveBrowseScreen(container: AppContainer, nav: Navigator, route: DriveBrows
             icon = { Icon(Icons.Rounded.Lock, null) },
             title = { Text("这个目录需要密码") },
             text = { LibTextField(password, { password = it }, singleLine = true, label = { Text("目录密码") }) },
-            confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { askPassword = false; model.setPassword(password) }) { Text("打开") } },
-            dismissButton = { TextButton(onClick = { askPassword = false }) { Text("取消") } },
+            confirmButton = { TextButton(enabled = password.isNotEmpty(), onClick = { askPassword = false; follow.start(); model.setPassword(password) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("打开") } },
+            dismissButton = { TextButton(onClick = { askPassword = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -661,7 +678,8 @@ private fun Breadcrumbs(drive: Drive?, route: DriveBrowseRoute, onClick: (String
     LaunchedEffect(shown.size) { listState.scrollToItem((shown.size - 1).coerceAtLeast(0)) }
     LazyRow(
         state = listState,
-        contentPadding = PaddingValues(horizontal = horizontalGutter() - 4.dp),
+        // 电视上下留一点：列表会裁剪，不留的话焦点框放大后上下两条边会被切掉
+        contentPadding = PaddingValues(horizontal = horizontalGutter() - 4.dp, vertical = if (LocalIsTv.current) 3.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -717,7 +735,7 @@ private fun EllipsisCrumb(hidden: List<Pair<String, String>>, onClick: (String) 
         }
         DropdownMenu(open, { open = false }) {
             hidden.forEach { (path, label) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onClick(path) })
+                DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onClick(path) }, modifier = Modifier.menuFocus())
             }
         }
     }
@@ -734,23 +752,29 @@ private fun SortBar(prefs: MediaPrefs, sort: BrowseSort, countText: String?, onS
         // 一直占着第一项：加载完再插进来的话，LazyRow 会锚定原来的第一项，把计数挤到屏幕外
         item(key = "count") { Text(countText.orEmpty(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(BrowseSort.entries.toList(), key = { it.name }) { s ->
-            FilterChip(
-                selected = s == sort,
-                onClick = { onSort(s) },
-                label = { Text(if (s == BrowseSort.Name && s == sort) "名称，文件夹在前" else s.label) },
-                leadingIcon = if (s == sort) ({ Icon(if (prefs.browseAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward, if (prefs.browseAscending) "升序" else "降序", Modifier.size(18.dp)) }) else null,
-                colors = glassChipColors(), border = glassChipBorder(s == sort),
-            )
+            ExactFocusSize {
+                FilterChip(
+                    selected = s == sort,
+                    onClick = { onSort(s) },
+                    label = { Text(if (s == BrowseSort.Name && s == sort) "名称，文件夹在前" else s.label) },
+                    leadingIcon = if (s == sort) ({ Icon(if (prefs.browseAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward, if (prefs.browseAscending) "升序" else "降序", Modifier.size(18.dp)) }) else null,
+                    colors = glassChipColors(), border = glassChipBorder(s == sort),
+                    modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                )
+            }
         }
         item {
-            FilterChip(
-                prefs.browseVideosOnly, onVideosOnly, label = { Text("只看视频") },
-                leadingIcon = if (prefs.browseVideosOnly) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
-                colors = glassChipColors(), border = glassChipBorder(prefs.browseVideosOnly),
-            )
+            ExactFocusSize {
+                FilterChip(
+                    prefs.browseVideosOnly, onVideosOnly, label = { Text("只看视频") },
+                    leadingIcon = if (prefs.browseVideosOnly) ({ Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }) else null,
+                    colors = glassChipColors(), border = glassChipBorder(prefs.browseVideosOnly),
+                    modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                )
+            }
         }
         item {
-            IconButton(onClick = onGrid) { Icon(if (prefs.browseGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (prefs.browseGrid) "列表" else "网格") }
+            IconButton(onClick = onGrid, modifier = Modifier.tvFocus(CircleShape)) { Icon(if (prefs.browseGrid) Icons.AutoMirrored.Rounded.ViewList else Icons.Rounded.GridView, if (prefs.browseGrid) "列表" else "网格") }
         }
     }
 }
@@ -821,6 +845,7 @@ private fun BrowseList(
     grid: Boolean,
     records: Map<String, VodRecord>,
     selectedPath: String?,
+    first: FocusRequester,
     footer: List<String>,
     onFocusRow: (BrowseRow) -> Unit,
     onClick: (BrowseRow, Boolean) -> Unit,
@@ -838,10 +863,10 @@ private fun BrowseList(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(rows, key = { it.entry.path }) { row ->
+                itemsIndexed(rows, key = { _, it -> it.entry.path }) { index, row ->
                     val record = records[MediaPaths.normalize(row.entry.path)]
                     val thumb = rememberWatchedThumb(container, driveId, row.entry, record)
-                    Column(Modifier.onFocusChanged { if (it.hasFocus) onFocusRow(row) }) {
+                    Column(Modifier.then(if (index == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged { if (it.hasFocus) onFocusRow(row) }) {
                         FocusBox(onClick = { onClick(row, wide) }, onLongClick = { onLongClick(row, wide) }, modifier = Modifier.fillMaxWidth().aspectRatio(16f / 10f)) {
                             Box(Modifier.fillMaxSize().background(if (row.entry.path == selectedPath) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
                                 if (thumb != null) {
@@ -872,7 +897,7 @@ private fun BrowseList(
                         subtitle = describe(row, record),
                         selected = e.path == selectedPath,
                         dimmed = !playable,
-                        modifier = Modifier.onFocusChanged { if (it.hasFocus) onFocusRow(row) },
+                        modifier = Modifier.then(if (index == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged { if (it.hasFocus) onFocusRow(row) },
                         leading = {
                             Box(Modifier.fillMaxSize().then(if (tv) Modifier else Modifier.clip(RoundedCornerShape(14.dp))), contentAlignment = Alignment.Center) {
                                 if (thumb != null) {
@@ -952,16 +977,16 @@ private fun PreviewPane(
         Text(listOfNotNull(e.size.takeIf { it >= 0 }?.let(Fmt::size), location).joinToString("  "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { onPlay(false, choice, off, if (choice != null && choice !in row.subtitles) listOf(choice!!) else emptyList()) }) {
+            Button(onClick = { onPlay(false, choice, off, if (choice != null && choice !in row.subtitles) listOf(choice!!) else emptyList()) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                 Icon(Icons.Rounded.PlayArrow, null)
                 Spacer(Modifier.width(6.dp))
                 Text(if (resume != null) "从 ${Fmt.clock(resume)} 继续" else "播放")
             }
             Box {
-                IconButton(onClick = { playMenu = true }) { Icon(Icons.Rounded.ExpandMore, "更多播放方式") }
+                IconButton(onClick = { playMenu = true }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.ExpandMore, "更多播放方式") }
                 DropdownMenu(playMenu, { playMenu = false }) {
-                    DropdownMenuItem(text = { Text("从头播放") }, leadingIcon = { Icon(Icons.Rounded.Replay, null) }, onClick = { playMenu = false; onPlay(true, choice, off, emptyList()) })
-                    DropdownMenuItem(text = { Text("用外部播放器打开") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { playMenu = false; onExternal() })
+                    DropdownMenuItem(text = { Text("从头播放") }, leadingIcon = { Icon(Icons.Rounded.Replay, null) }, onClick = { playMenu = false; onPlay(true, choice, off, emptyList()) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("用外部播放器打开") }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) }, onClick = { playMenu = false; onExternal() }, modifier = Modifier.menuFocus())
                 }
             }
         }
@@ -975,7 +1000,7 @@ private fun PreviewPane(
         if (row.subtitles.isEmpty()) Text("没有找到同名字幕", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = phoneDp(20.dp), vertical = phoneDp(12.dp)))
         val strays = allSubs.filter { a -> row.subtitles.none { it.entry.path == a.entry.path } }
         if (strays.isNotEmpty()) {
-            TextButton(onClick = { browseAll = !browseAll }, modifier = Modifier.padding(horizontal = phoneDp(8.dp))) {
+            TextButton(onClick = { browseAll = !browseAll }, modifier = Modifier.padding(horizontal = phoneDp(8.dp)).tvFocus(RoundedCornerShape(50))) {
                 Icon(Icons.Rounded.FolderOpen, null)
                 Spacer(Modifier.width(6.dp))
                 Text("从当前目录选择（${strays.size}）")

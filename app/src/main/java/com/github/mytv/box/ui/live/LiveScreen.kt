@@ -104,6 +104,7 @@ import com.github.mytv.box.ui.theme.PanelShape
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
 import androidx.compose.foundation.layout.height
+import com.github.mytv.box.ui.vod.rememberLoadFocus
 
 /**
  * 直播页（设计稿 S12）：手机竖屏画面固定在顶部，下面分组与频道两栏；平板 / 横屏 / 电视三栏并排（分组、频道、画面与节目单）。
@@ -208,6 +209,9 @@ private fun LiveContent(
         ui.playlist?.channels?.forEachIndexed { i, ch -> map[ch.group + "|" + ch.name] = ChannelNavigator.displayNumber(ch, i) }
         map
     }
+    // 电视：按「重试」后焦点等频道出来落到第一个频道上；这一组没有频道（或加了锁）就落到分组里
+    val failed = ui.error != null && ui.playlist == null
+    val follow = rememberLoadFocus(ui.liveIndex, busy = ui.loading, failed = failed, count = maxOf(channels.size, ui.groups.size))
     val zone = vm.zone()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -268,13 +272,18 @@ private fun LiveContent(
 
     val channelList: @Composable (Modifier, Boolean) -> Unit = { m, showNumbers ->
         val state = rememberLazyListState()
-        if (ui.loading) LoadingBox(m, "正在加载频道") else if (channels.isEmpty()) {
+        if (ui.loading) {
+            Box(m) {
+                follow.Holder()
+                LoadingBox(label = "正在加载频道")
+            }
+        } else if (channels.isEmpty()) {
             Box(m, contentAlignment = Alignment.Center) {
                 Text(if (group?.locked == true && group.name !in ui.unlocked) "这个分组加了锁" else if (query.isNotBlank()) "没有找到「$query」" else "这个分组没有频道", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             LazyColumn(m, state = state, contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(channels, key = { it.group + "|" + it.name + "|" + it.number }) { ch ->
+                itemsIndexed(channels, key = { _, it -> it.group + "|" + it.name + "|" + it.number }) { i, ch ->
                     LaunchedEffect(ch.name) { vm.loadNowNext(ch) }
                     val nn = ui.nowNext[ch.name]
                     val playing = ui.playing?.channel?.name == ch.name
@@ -283,6 +292,7 @@ private fun LiveContent(
                         nn?.now?.title, playing, vm.isFavourite(ch),
                         onClick = { if (tv || (playing && ui.playing.catchup == null)) fullscreen(ch) else vm.play(ch.group, ch) },
                         onFocused = if (tv) ({ vm.loadProgrammes(ch, vm.today()) }) else null,
+                        focusRequester = if (i == 0) follow.card else null,
                     )
                 }
             }
@@ -407,25 +417,24 @@ private fun LiveContent(
         }, onDismiss = { pinFor = null })
     }
 
-    if (ui.error != null && ui.playlist == null) {
+    if (failed) {
         // 出错是因为缺读取授权：用户从系统设置的「所有文件访问」回来、路径读得动了，就自动重新加载；
         // 授权后发现文件其实不在也重新加载一次，把「没有读取权限」换成「文件不存在」
         val deniedPath = ui.live?.url?.takeIf { ui.missingStorageGrant != null }
-        if (deniedPath != null) RetryWhenReadable(deniedPath, whenMissing = true) { if (vm.ui.value.error != null) vm.refresh() }
+        if (deniedPath != null) RetryWhenReadable(deniedPath, whenMissing = true) { if (vm.ui.value.error != null) { follow.start(); vm.refresh() } }
         // 电视：出错时焦点落在「重试」上，按一下下键就是「去授权」。不主动请求的话焦点停在导航栏，
         // 右键只会落到上面的直播源胶囊，再按下键又绕回导航栏，遥控器到不了这两个按钮
-        val retryFocus = remember { FocusRequester() }
-        RequestTvFocus(retryFocus, ui.error)
+        RequestTvFocus(follow.button, ui.error)
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Row(Modifier.padding(12.dp)) { sourceChip() }
             // 手填的本机路径被系统拒绝：除了重试，直接给出「去授权」（Android TV 没有文件选择器，授权是唯一的办法）
-            val request = rememberStorageAccessRequest { vm.refresh() }
+            val request = rememberStorageAccessRequest { follow.start(); vm.refresh() }
             val grant = ui.missingStorageGrant
             MessageBox(
                 Icons.Rounded.CloudOff, "直播列表加载失败", ui.error,
-                primary = "重试" to vm::refresh,
+                primary = "重试" to { follow.start(); vm.refresh() },
                 secondary = grant?.takeIf { it.canRequest }?.let { g -> "去授权" to { request(g) } },
-                primaryModifier = Modifier.focusRequester(retryFocus),
+                primaryModifier = Modifier.focusRequester(follow.button),
             )
         }
         return
@@ -487,7 +496,7 @@ private fun LiveContent(
                         )
                     }
                 }
-                Row(Modifier.fillMaxWidth().weight(1f)) {
+                Row(Modifier.focusRequester(follow.area).fillMaxWidth().weight(1f)) {
                     groupList(Modifier.width(if (tv) 200.dp else 180.dp).fillMaxHeight())
                     channelList(Modifier.weight(1f).fillMaxHeight().then(if (tv) Modifier else Modifier.glass(PanelShape)), true)
                     Column(Modifier.weight(if (tv) 1.1f else 1.2f).fillMaxHeight().padding(8.dp)) {

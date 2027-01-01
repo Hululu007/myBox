@@ -241,10 +241,11 @@ fun CategoryPane(
                         }
                     }
                     1 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#error") {
-                        Box(Modifier.animateItem(placementSpec = null).focusRequester(follow.button).fillMaxWidth().height(460.dp)) {
+                        Box(Modifier.animateItem(placementSpec = null).fillMaxWidth().height(460.dp)) {
                             EmptyState(
                                 Icons.Rounded.CloudOff, "这个分类没加载出来", state.error, tone = Tone.Error, shape = MaterialShapes.Cookie6Sided,
                                 primary = "重试" to { follow.start(0); onRetry() }, secondary = onOtherSites?.let { "试试其他站点" to it },
+                                primaryModifier = Modifier.focusRequester(follow.button),
                             )
                         }
                     }

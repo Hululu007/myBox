@@ -97,6 +97,7 @@ import com.github.mytv.box.ui.library.common.phoneGlass
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.navigation.LibraryRoute
 import com.github.mytv.box.ui.navigation.Navigator
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
 
 /** 回到媒体库首页（登录、添加位置完成后）。 */
@@ -180,7 +181,7 @@ fun EmbyAddServerScreen(container: AppContainer, nav: Navigator) {
                 )
                 Button(
                     onClick = ::connect, enabled = address.isNotBlank() && !probing,
-                    modifier = Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth().widthIn(max = 640.dp).height(52.dp)),
+                    modifier = Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth().widthIn(max = 640.dp).height(52.dp)).tvFocus(RoundedCornerShape(50)),
                 ) {
                     if (probing) LoadingIndicator(Modifier.size(20.dp)) else Text("连接")
                 }
@@ -283,8 +284,8 @@ fun EmbyLoginScreen(container: AppContainer, nav: Navigator, route: EmbyLoginRou
                     if (quickConnect) {
                         if (tv) {
                             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                                SegmentedButton(mode == 0, { modePicked = true; mode = 0 }, SegmentedButtonDefaults.itemShape(0, 2), icon = { Icon(Icons.Rounded.Password, null) }) { Text("密码") }
-                                SegmentedButton(mode == 1, { modePicked = true; mode = 1 }, SegmentedButtonDefaults.itemShape(1, 2), icon = { Icon(Icons.Rounded.QrCode2, null) }) { Text("快速连接") }
+                                SegmentedButton(mode == 0, { modePicked = true; mode = 0 }, SegmentedButtonDefaults.itemShape(0, 2), icon = { Icon(Icons.Rounded.Password, null) }, modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(0, 2))) { Text("密码") }
+                                SegmentedButton(mode == 1, { modePicked = true; mode = 1 }, SegmentedButtonDefaults.itemShape(1, 2), icon = { Icon(Icons.Rounded.QrCode2, null) }, modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(1, 2))) { Text("快速连接") }
                             }
                         } else {
                             GlassSegmented(
@@ -320,7 +321,7 @@ fun EmbyLoginScreen(container: AppContainer, nav: Navigator, route: EmbyLoginRou
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                         ) {
-                            Checkbox(checked = keepLogin, onCheckedChange = { keepLogin = it })
+                            Checkbox(checked = keepLogin, onCheckedChange = { keepLogin = it }, modifier = Modifier.tvFocus(CircleShape))
                             Text("保持登录", style = MaterialTheme.typography.bodyLarge)
                             Spacer(Modifier.width(8.dp))
                             Text(
@@ -328,7 +329,7 @@ fun EmbyLoginScreen(container: AppContainer, nav: Navigator, route: EmbyLoginRou
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Button(onClick = ::login, enabled = username.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp))) {
+                        Button(onClick = ::login, enabled = username.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
                             if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("登录")
                         }
                     } else {
@@ -429,12 +430,12 @@ private fun QuickConnectPanel(container: AppContainer, server: EmbyServer, nav: 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 12.dp)) {
-            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotEmpty()) {
+            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(code)) }, enabled = code.isNotEmpty(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                 Icon(Icons.Rounded.ContentCopy, null)
                 Spacer(Modifier.width(6.dp))
                 Text("复制代码")
             }
-            OutlinedButton(onClick = { round++ }) {
+            OutlinedButton(onClick = { round++ }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                 Icon(Icons.Rounded.Refresh, null)
                 Spacer(Modifier.width(6.dp))
                 Text("换一个")

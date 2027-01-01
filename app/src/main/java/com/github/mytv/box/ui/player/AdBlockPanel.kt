@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
@@ -31,6 +32,7 @@ import com.github.mytv.box.data.AdBlockPrefs
 import com.github.mytv.box.tvbox.adblock.Learning
 import com.github.mytv.box.tvbox.adblock.RuleProposal
 import com.github.mytv.box.ui.components.LoadingIndicator
+import com.github.mytv.box.ui.vod.tvFocus
 
 // ---------------------------------------------------------------------------------------------
 // 去广告面板（docs/adblock-feasibility.md §6）：为什么还有广告（状态卡）、本次播放暂停、怎么去（自动跳过 / 彻底移除）、
@@ -120,7 +122,7 @@ fun ColumnScope.AdBlockContent(
                     Text("广告播完时按「到这里结束」", style = MaterialTheme.typography.bodySmall, color = ink.dim)
                 }
                 TextButtonChip("到这里结束", onMarkEnd)
-                IconButton(onMarkCancel) { Icon(Icons.Rounded.Close, "取消标记", tint = ink.fg) }
+                IconButton(onMarkCancel, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Close, "取消标记", tint = ink.fg) }
             }
         }
         marks.forEach { range ->
@@ -129,7 +131,7 @@ fun ColumnScope.AdBlockContent(
                     "这部剧各集 ${formatTime(range.first)}–${formatTime(range.last + 1)}", Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium, color = ink.dim,
                 )
-                IconButton({ onRemoveMark(range) }) { Icon(Icons.Rounded.Delete, "删除这段标记", tint = ink.fg) }
+                IconButton({ onRemoveMark(range) }, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Delete, "删除这段标记", tint = ink.fg) }
             }
         }
         if (busy) {

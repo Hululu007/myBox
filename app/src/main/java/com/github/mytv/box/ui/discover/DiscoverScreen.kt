@@ -76,6 +76,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,6 +106,7 @@ import com.github.mytv.box.ui.components.MessageBox
 import com.github.mytv.box.ui.components.ShelfRow
 import com.github.mytv.box.ui.components.WarmTexts
 import com.github.mytv.box.ui.components.rememberShelfState
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.library.LibrarySettingsRoute
 import com.github.mytv.box.ui.navigation.CatalogDetailRoute
 import com.github.mytv.box.ui.navigation.SearchQueryRoute
@@ -116,6 +119,7 @@ import com.github.mytv.box.ui.vod.CornerBadge
 import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.cardText
 import com.github.mytv.box.ui.vod.openable
+import com.github.mytv.box.ui.vod.rememberLoadFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.catalog.CatalogGenreCard
 import com.github.mytv.box.vod.catalog.CatalogItem
@@ -441,6 +445,15 @@ private fun TvDiscover(
     val hero = heroItems.getOrNull(heroPage) ?: heroItems.firstOrNull()
     LaunchedEffect(hero?.id) { hero?.let(onHero) }
 
+    // 各栏目是陆续到的：第一栏有内容之前都算在加载，不能中途闪一下「取不到数据」
+    val hasContent = sections.values.any { it.hasContent }
+    val waiting = !hasContent && (ui.loading || ui.refreshing)
+    // 内容到了焦点落在哪：有大图是「查看详情」，没有就是列表里的第一项
+    val first = remember { FocusRequester() }
+    val follow = rememberLoadFocus(Unit, busy = waiting, failed = !hasContent && !waiting, count = if (hasContent) 1 else 0, card = first)
+    // 顶上那条「刷新 / 重试」横幅按下去就收起，等刷新完再把焦点交出去
+    val banner = rememberLoadFocus(Unit, busy = ui.refreshing, failed = ui.error != null, count = if (hasContent) 1 else 0, card = first)
+
     Box(Modifier.fillMaxSize()) {
         if (hero != null) {
             AsyncImage(
@@ -467,12 +480,13 @@ private fun TvDiscover(
             )
         }
 
-        if (ui.loading && ui.snapshot == null) {
+        if (waiting) {
+            follow.Holder()
             DiscoverLoading()
-        } else if (ui.snapshot == null || sections.values.none { it.hasContent }) {
-            DiscoverEmpty(ui.error, onRetry = vm::refresh, onSettings = onEdit, onTmdb = onTmdbKey)
+        } else if (!hasContent) {
+            DiscoverEmpty(ui.error, onRetry = { follow.start(); vm.refresh() }, onSettings = onEdit, onTmdb = onTmdbKey, Modifier.focusRequester(follow.button))
         } else {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().then(if (hero == null) Modifier.focusRequester(first) else Modifier)) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 88.dp, end = 36.dp, top = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -502,7 +516,7 @@ private fun TvDiscover(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(
                                 onClick = { onDetail(hero) },
-                                modifier = Modifier.tvFocus(CircleShape),
+                                modifier = Modifier.focusRequester(first).tvFocus(CircleShape),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
                             ) {
                                 Icon(Icons.Rounded.Info, null, Modifier.size(18.dp))
@@ -551,8 +565,13 @@ private fun TvDiscover(
         }
 
         Column(Modifier.fillMaxWidth().padding(start = 88.dp, top = 58.dp, end = 40.dp)) {
-            ui.snapshot?.savedAt?.let { snapshotAgeLabel(it) }?.takeIf { !ui.refreshing }?.let { AgeBanner(it, vm::refresh) }
-            ui.error?.let { ErrorBanner(it, onRetry = vm::refresh, onDismiss = vm::dismissError) }
+            if (ui.refreshing) banner.Holder()
+            ui.snapshot?.savedAt?.let { snapshotAgeLabel(it) }?.takeIf { !ui.refreshing }?.let { AgeBanner(it) { banner.start(); vm.refresh() } }
+            ui.error?.let {
+                Box(Modifier.focusRequester(banner.button)) {
+                    ErrorBanner(it, onRetry = { banner.start(); vm.refresh() }, onDismiss = { banner.start(); vm.dismissError() })
+                }
+            }
         }
     }
 }
@@ -1039,12 +1058,12 @@ private fun DiscoverLoading() {
 }
 
 @Composable
-private fun DiscoverEmpty(error: String?, onRetry: () -> Unit, onSettings: () -> Unit, onTmdb: () -> Unit) {
+private fun DiscoverEmpty(error: String?, onRetry: () -> Unit, onSettings: () -> Unit, onTmdb: () -> Unit, retryModifier: Modifier = Modifier) {
     val needsKey = error?.contains("TMDB API Key", ignoreCase = true) == true
     MessageBox(
         Icons.Rounded.Explore, "发现页还取不到数据",
         error ?: "目录来源可能暂时不可用。已缓存的榜单仍会保留，稍后可以重试。",
-        primary = "重试" to onRetry,
+        primary = "重试" to onRetry, primaryModifier = retryModifier,
         secondary = (if (needsKey) "填 TMDB Key" else "编辑数据来源") to if (needsKey) onTmdb else onSettings,
     )
 }
@@ -1122,12 +1141,12 @@ internal fun CatalogDetailSheet(item: CatalogItem, onDismiss: () -> Unit, onSear
                         Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button(onClick = onSearch) {
+                        Button(onClick = onSearch, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Search, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("在已有源中查找")
                         }
-                        OutlinedButton(onClick = onDismiss) { Text("关闭") }
+                        OutlinedButton(onClick = onDismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") }
                     }
                     Text(
                         "目录数据来自 ${if (item.provider == "douban") "豆瓣" else "TMDB"}；是否可播以站点返回的详情与播放地址为准。",
@@ -1325,7 +1344,7 @@ private fun CatalogSearchSheet(
         Column(Modifier.fillMaxWidth().heightIn(max = 660.dp).padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("搜索目录", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "关闭") }
+                IconButton(onClick = onDismiss, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Close, "关闭") }
             }
             Text(
                 "只搜索发现页的元数据（TMDB）；要搜索自己的站点，请使用聚合搜索。",
@@ -1341,9 +1360,9 @@ private fun CatalogSearchSheet(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { vm.runSearch() }),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(if (LocalIsTv.current) Modifier.tvDpadExit() else Modifier),
                 )
-                Button(onClick = vm::runSearch) { Text("搜索") }
+                Button(onClick = vm::runSearch, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("搜索") }
             }
             state.error?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 6.dp))
@@ -1393,15 +1412,15 @@ internal fun DiscoverEditorSheet(ui: DiscoverUiState, vm: DiscoverViewModel, onD
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "关闭") }
+                IconButton(onClick = onDismiss, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Close, "关闭") }
             }
             Spacer(Modifier.height(6.dp))
             DiscoverEditorContent(ui, vm)
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = vm::resetLayout) { Text("恢复默认") }
+                TextButton(onClick = vm::resetLayout, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("恢复默认") }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onDismiss, modifier = Modifier.width(140.dp)) { Text("完成") }
+                Button(onClick = onDismiss, modifier = Modifier.width(140.dp).tvFocus(RoundedCornerShape(50))) { Text("完成") }
             }
         }
     }
@@ -1425,7 +1444,7 @@ internal fun DiscoverEditorContent(ui: DiscoverUiState, vm: DiscoverViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(checked = ui.prefs.providerEnabled(provider), onCheckedChange = { vm.setProvider(provider, it) })
+                    Switch(checked = ui.prefs.providerEnabled(provider), onCheckedChange = { vm.setProvider(provider, it) }, modifier = Modifier.tvFocus(RoundedCornerShape(50)))
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 10.dp))
@@ -1473,14 +1492,14 @@ internal fun DiscoverEditorContent(ui: DiscoverUiState, vm: DiscoverViewModel) {
                         )
                     }
                     if (tv && !def.fixedOrder) {
-                        IconButton(onClick = { vm.moveSection(id, -1) }, enabled = index > 1) {
+                        IconButton(onClick = { vm.moveSection(id, -1) }, enabled = index > 1, modifier = Modifier.tvFocus(CircleShape)) {
                             Icon(Icons.Rounded.ExpandLess, "上移")
                         }
-                        IconButton(onClick = { vm.moveSection(id, 1) }, enabled = index < layout.order.lastIndex) {
+                        IconButton(onClick = { vm.moveSection(id, 1) }, enabled = index < layout.order.lastIndex, modifier = Modifier.tvFocus(CircleShape)) {
                             Icon(Icons.Rounded.ExpandMore, "下移")
                         }
                     }
-                    Switch(checked = layout.isVisible(id), onCheckedChange = { vm.setSectionVisible(id, it) })
+                    Switch(checked = layout.isVisible(id), onCheckedChange = { vm.setSectionVisible(id, it) }, modifier = Modifier.tvFocus(RoundedCornerShape(50)))
                 }
             }
     }

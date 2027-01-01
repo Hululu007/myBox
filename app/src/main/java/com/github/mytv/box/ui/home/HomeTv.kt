@@ -411,12 +411,13 @@ private fun TvRecContent(
         }
         // 整页都拿不到内容：电视也显示整页错误，而不是只剩一行错误 + 空推荐（设计稿 S03 / S20）
         ui.homeError != null && ui.homeItems.isEmpty() && continueList.isEmpty() && catalogRows.none { it.hasContent } ->
-            Box(Modifier.focusRequester(follow.button).fillMaxWidth().height(460.dp)) {
+            Box(Modifier.fillMaxWidth().height(460.dp)) {
                 EmptyState(
                     Icons.Rounded.CloudOff, "「${site.name}」首页没加载出来", ui.homeError,
                     tone = Tone.Error,
                     primary = "重试" to retry,
                     secondary = "换个站点" to { openPanel(false) },
+                    primaryModifier = Modifier.focusRequester(follow.button),
                 )
             }
         else -> LazyColumn(

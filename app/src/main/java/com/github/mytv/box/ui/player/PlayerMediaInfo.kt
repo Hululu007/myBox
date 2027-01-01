@@ -1,5 +1,6 @@
 package com.github.mytv.box.ui.player
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.rowFocus
 import java.util.Locale
 
 internal data class MediaInfoField(val label: String, val value: String)
@@ -134,9 +136,12 @@ fun ColumnScope.MediaInfoContent(
 @Composable
 private fun MediaInfoCard(fields: List<MediaInfoField>) {
     val ink = panelInk()
+    val tv = LocalIsTv.current
+    val shape = RoundedCornerShape(if (tv) 14.dp else 16.dp)
     Surface(
-        shape = RoundedCornerShape(if (LocalIsTv.current) 14.dp else 16.dp),
-        color = ink.row, contentColor = ink.fg, modifier = Modifier.fillMaxWidth(),
+        shape = shape, color = ink.row, contentColor = ink.fg,
+        // 电视：整个面板没有能点的东西，卡片不接焦点的话，焦点会留在面板背后的按钮上，内容长了也没法往下滚
+        modifier = Modifier.fillMaxWidth().then(if (tv) Modifier.rowFocus(shape).focusable() else Modifier),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
             fields.forEach { field ->

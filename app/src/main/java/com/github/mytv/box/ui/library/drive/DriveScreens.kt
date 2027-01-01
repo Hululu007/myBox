@@ -138,6 +138,8 @@ import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.QrCode
+import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -337,15 +339,15 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
         }
         item(key = "add") {
             Box(Modifier.padding(horizontal = 8.dp, vertical = if (tv) 12.dp else 20.dp)) {
-                FilledTonalButton(onClick = { addOpen = true }) {
+                FilledTonalButton(onClick = { addOpen = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.Rounded.Add, null)
                     Spacer(Modifier.width(6.dp))
                     Text("添加 SMB、WebDAV 或网盘")
                 }
                 DropdownMenu(addOpen, { addOpen = false }) {
-                    DropdownMenuItem(text = { Text("SMB 共享（NAS、电脑）") }, leadingIcon = { Icon(Icons.Rounded.Lan, null) }, onClick = { addOpen = false; nav.open(DriveAddSmbRoute) })
-                    DropdownMenuItem(text = { Text("WebDAV") }, leadingIcon = { Icon(Icons.Rounded.Dns, null) }, onClick = { addOpen = false; nav.open(DriveFormRoute(DriveType.WebDav.name)) })
-                    DropdownMenuItem(text = { Text("AList 网盘") }, leadingIcon = { Icon(Icons.Rounded.Cloud, null) }, onClick = { addOpen = false; nav.open(DriveFormRoute(DriveType.AList.name)) })
+                    DropdownMenuItem(text = { Text("SMB 共享（NAS、电脑）") }, leadingIcon = { Icon(Icons.Rounded.Lan, null) }, onClick = { addOpen = false; nav.open(DriveAddSmbRoute) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("WebDAV") }, leadingIcon = { Icon(Icons.Rounded.Dns, null) }, onClick = { addOpen = false; nav.open(DriveFormRoute(DriveType.WebDav.name)) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("AList 网盘") }, leadingIcon = { Icon(Icons.Rounded.Cloud, null) }, onClick = { addOpen = false; nav.open(DriveFormRoute(DriveType.AList.name)) }, modifier = Modifier.menuFocus())
                     DropdownMenuItem(
                         text = { Text("本机文件夹") }, leadingIcon = { Icon(Icons.Rounded.FolderOpen, null) },
                         onClick = {
@@ -356,6 +358,7 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
                                 message = if (tv) "这台电视没有系统文件选择器，用「手机存储」浏览 U 盘和本机视频。" else "系统里没有文件选择器"
                             }
                         },
+                        modifier = Modifier.menuFocus(),
                     )
                 }
             }
@@ -376,7 +379,7 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
                     FocusListRow("删除这个位置", onClick = { menuFor = null; removing = d }, leading = { Icon(Icons.Rounded.Delete, null) })
                 }
             },
-            confirmButton = { TextButton(onClick = { menuFor = null }) { Text("关闭") } },
+            confirmButton = { TextButton(onClick = { menuFor = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") } },
         )
     }
     renaming?.let { d ->
@@ -385,8 +388,8 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
             onDismissRequest = { renaming = null },
             title = { Text("重命名") },
             text = { LibTextField(name, { name = it }, singleLine = true, label = { Text("名称") }) },
-            confirmButton = { TextButton(onClick = { scope.launch { repo.rename(d.id, name.trim().ifEmpty { d.name }) }; renaming = null }) { Text("保存") } },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { scope.launch { repo.rename(d.id, name.trim().ifEmpty { d.name }) }; renaming = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") } },
+            dismissButton = { TextButton(onClick = { renaming = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     removing?.let { d ->
@@ -407,13 +410,13 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
                         dRoots.forEach { container.media.library.removeRoot(it.id, removeItems = true) }
                         repo.remove(d.id)
                     }
-                }) { Text("删除") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { removing = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
     message?.let { m ->
-        GlassAlertDialog(onDismissRequest = { message = null }, confirmButton = { TextButton(onClick = { message = null }) { Text("知道了") } }, text = { Text(m) })
+        GlassAlertDialog(onDismissRequest = { message = null }, confirmButton = { TextButton(onClick = { message = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("知道了") } }, text = { Text(m) })
     }
 }
 
@@ -522,8 +525,8 @@ fun DriveAddSmbScreen(container: AppContainer, nav: Navigator) {
                         keyboardActions = KeyboardActions(onGo = { connectManual() }),
                         modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
                     )
-                    Button(onClick = ::connectManual, enabled = address.isNotBlank(), modifier = Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth().widthIn(max = 640.dp).height(52.dp))) { Text("连接") }
-                    TextButton(onClick = { help = !help }, modifier = Modifier.padding(top = 8.dp)) {
+                    Button(onClick = ::connectManual, enabled = address.isNotBlank(), modifier = Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth().widthIn(max = 640.dp).height(52.dp)).tvFocus(RoundedCornerShape(50))) { Text("连接") }
+                    TextButton(onClick = { help = !help }, modifier = Modifier.padding(top = 8.dp).tvFocus(RoundedCornerShape(50))) {
                         Icon(Icons.AutoMirrored.Rounded.HelpOutline, null)
                         Spacer(Modifier.width(6.dp))
                         Text("找不到设备？")
@@ -564,9 +567,9 @@ fun DriveAddSmbScreen(container: AppContainer, nav: Navigator) {
                     val d = smb1 ?: return@TextButton
                     smb1 = null
                     nav.open(DriveSmbLoginRoute(d.host, name = d.name, smb1 = true, encoding = smb1Encoding))
-                }) { Text("仍然连接") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("仍然连接") }
             },
-            dismissButton = { TextButton(onClick = { smb1 = null }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { smb1 = null }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }
@@ -697,8 +700,8 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                     }
                     if (tv) {
                         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                            SegmentedButton(!guest, { guest = false; result = null }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("账号登录") }
-                            SegmentedButton(guest, { guest = true; result = null }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("访客") }
+                            SegmentedButton(!guest, { guest = false; result = null }, SegmentedButtonDefaults.itemShape(0, 2), modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(0, 2))) { Text("账号登录") }
+                            SegmentedButton(guest, { guest = true; result = null }, SegmentedButtonDefaults.itemShape(1, 2), modifier = Modifier.tvFocus(SegmentedButtonDefaults.itemShape(1, 2))) { Text("访客") }
                         }
                     } else {
                         GlassSegmented(listOf("账号登录", "访客"), if (guest) 1 else 0, { guest = it == 1; result = null }, Modifier.fillMaxWidth().padding(vertical = 14.dp), fill = true)
@@ -715,7 +718,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    TextButton(onClick = { domainOpen = !domainOpen }) {
+                    TextButton(onClick = { domainOpen = !domainOpen }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                         Icon(if (domainOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                         Spacer(Modifier.width(6.dp))
                         Text("域 / 工作组：${domain.ifBlank { "WORKGROUP" }}，一般不用改")
@@ -760,7 +763,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                         }
                     }
                     if (result == null) {
-                        Button(onClick = ::connect, enabled = !busy && (guest || username.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp))) {
+                        Button(onClick = ::connect, enabled = !busy && (guest || username.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
                             if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("登录并列出共享")
                         }
                     }
@@ -785,7 +788,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                 item {
                     Column {
                         Text("C$、IPC$ 这类以 $ 结尾的管理共享不显示。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-                        Button(onClick = ::add, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.widthIn(min = 200.dp)) {
+                        Button(onClick = ::add, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.widthIn(min = 200.dp).tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Add, null)
                             Spacer(Modifier.width(6.dp))
                             Text(if (selected.isEmpty()) "选择共享" else "添加 ${selected.size} 个共享")
@@ -952,14 +955,14 @@ fun DriveFormScreen(container: AppContainer, nav: Navigator, route: DriveFormRou
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { test() }, enabled = url.isNotBlank() && !testing) {
+                        FilledTonalButton(onClick = { test() }, enabled = url.isNotBlank() && !testing, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             if (testing) LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null)
                             Spacer(Modifier.width(6.dp))
                             Text("测试连接")
                         }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = nav::back) { Text("取消") }
-                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && !testing) { Text("保存") }
+                        TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
+                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && !testing, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
                     }
                 }
             }
@@ -984,7 +987,7 @@ private fun EncodingPicker(value: String, onChange: (String) -> Unit) {
         Text("文件名编码", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
         Box {
-            TextButton(onClick = { open = true }) {
+            TextButton(onClick = { open = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                 Text(encodingLabel(value))
                 Icon(Icons.Rounded.ExpandMore, null)
             }
@@ -994,6 +997,7 @@ private fun EncodingPicker(value: String, onChange: (String) -> Unit) {
                         text = { Text(encodingLabel(e)) },
                         trailingIcon = { if (e == value) Icon(Icons.Rounded.Lock, "当前") },
                         onClick = { open = false; onChange(e) },
+                        modifier = Modifier.menuFocus(),
                     )
                 }
             }

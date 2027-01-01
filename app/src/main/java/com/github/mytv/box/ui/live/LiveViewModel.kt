@@ -258,6 +258,8 @@ class LiveViewModel(
 
     fun refresh() {
         val live = _ui.value.live ?: return
+        // 出错画面上按「重试」：先换成加载中，不然要等到这一次下载完才有反应
+        _ui.update { if (it.playlist == null) it.copy(loading = true, error = null) else it }
         viewModelScope.launch {
             runCatching { repo.load(live, refresh = true) }
             selectLive(_ui.value.liveIndex)

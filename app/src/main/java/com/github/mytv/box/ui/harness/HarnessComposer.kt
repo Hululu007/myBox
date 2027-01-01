@@ -113,7 +113,7 @@ fun ImageAttachmentThumb(attachment: ImageAttachment, modifier: Modifier = Modif
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.align(Alignment.TopEnd).size(22.dp),
+                modifier = Modifier.align(Alignment.TopEnd).size(22.dp).tvFocus(CircleShape),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Close, "移除图片", Modifier.size(14.dp)) }
             }

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.GlassLevel
 import com.github.mytv.box.ui.theme.glassColor
 import androidx.compose.foundation.layout.Arrangement
@@ -100,6 +101,9 @@ import com.github.mytv.box.tvbox.PlayLine
 import com.github.mytv.box.tvbox.Quality
 import com.github.mytv.box.tvbox.danmaku.DanmakuMatch
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.keepFocusInside
+import com.github.mytv.box.ui.vod.tvFocus
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -168,6 +172,10 @@ fun ambientPanelInk(): PanelInk {
 private fun rowShape(selected: Boolean): RoundedCornerShape =
     if (LocalIsTv.current) RoundedCornerShape(14.dp) else RoundedCornerShape(if (selected) 25.dp else 16.dp)
 
+/** 整行的焦点框：面板里左右只有 20 dp 的空，放大得少一点。 */
+@Composable
+private fun Modifier.panelRow(selected: Boolean): Modifier = tvFocus(rowShape(selected), 1.02f)
+
 /** 面板外壳：标题、副标题（片名，第 N 集）、关闭；内容可滚动，超出时底部渐隐。 */
 @Composable
 fun SidePanel(
@@ -191,7 +199,7 @@ fun SidePanel(
                 }
                 Box(Modifier.weight(1f)) {
                     Column(
-                        Modifier.fillMaxSize().focusRequester(focus).focusGroup().verticalScroll(rememberScrollState())
+                        Modifier.fillMaxSize().focusRequester(focus).keepFocusInside().verticalScroll(rememberScrollState())
                             .padding(horizontal = 20.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         content = content,
@@ -271,13 +279,16 @@ fun <T> ChoiceChips(options: List<T>, selected: T?, label: (T) -> String, onSele
                 selectedLeadingIconColor = ink.onSelected,
             )
             if (tv) {
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { onSelect(o) },
-                    label = { Text(label(o)) },
-                    leadingIcon = if (isSelected) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null,
-                    colors = colors,
-                )
+                ExactFocusSize {
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onSelect(o) },
+                        label = { Text(label(o)) },
+                        leadingIcon = if (isSelected) ({ Icon(Icons.Rounded.Check, null, Modifier.size(16.dp)) }) else null,
+                        colors = colors,
+                        modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                    )
+                }
             } else {
                 val corner by animateDpAsState(if (isSelected) 18.dp else 12.dp, label = "chip")
                 FilterChip(
@@ -297,7 +308,7 @@ fun <T> ChoiceChips(options: List<T>, selected: T?, label: (T) -> String, onSele
 @Composable
 fun SwitchRow(title: String, detail: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val ink = panelInk()
-    Surface(onClick = { onChange(!checked) }, shape = rowShape(false), color = ink.row, contentColor = ink.fg) {
+    Surface(onClick = { onChange(!checked) }, shape = rowShape(false), color = ink.row, contentColor = ink.fg, modifier = Modifier.panelRow(false)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
@@ -317,16 +328,16 @@ fun StepperRow(title: String, value: String, onMinus: () -> Unit, onPlus: () -> 
             Text(title, style = MaterialTheme.typography.bodyLarge, color = ink.fg)
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = ink.dim) }
         }
-        IconButton(onMinus) { Icon(Icons.Rounded.Remove, "减少", tint = ink.fg) }
+        IconButton(onMinus, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Remove, "减少", tint = ink.fg) }
         Text(value, Modifier.width(76.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall, color = ink.fg)
-        IconButton(onPlus) { Icon(Icons.Rounded.Add, "增加", tint = ink.fg) }
+        IconButton(onPlus, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Add, "增加", tint = ink.fg) }
     }
 }
 
 @Composable
 fun ActionRow(title: String, detail: String?, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     val ink = panelInk()
-    Surface(onClick = onClick, shape = rowShape(false), color = ink.row, contentColor = ink.fg) {
+    Surface(onClick = onClick, shape = rowShape(false), color = ink.row, contentColor = ink.fg, modifier = Modifier.panelRow(false)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -362,7 +373,7 @@ fun ColumnScope.EpisodesContent(
     var reversed by remember { mutableStateOf(false) }
     if (lines.size > 1) ChoiceChips(lines.map { it.flag }, lineFlag, { it }, onLine)
     SectionTitle("全 ${episodes.size} 集") {
-        TextButton({ reversed = !reversed }) {
+        TextButton({ reversed = !reversed }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
             Icon(Icons.Rounded.SwapVert, null, tint = panelInk().fg)
             Text(if (reversed) "倒序" else "正序", color = panelInk().fg)
         }
@@ -377,12 +388,13 @@ fun ColumnScope.EpisodesContent(
         order.forEach { i ->
             val ep = episodes[i]
             val isCurrent = i == current
+            val cell = if (tv) RoundedCornerShape(12.dp) else RoundedCornerShape(if (isCurrent) 22.dp else 14.dp)
             Surface(
                 onClick = { onEpisode(i) },
                 modifier = Modifier.width(if (wide) 160.dp else 60.dp).height(44.dp)
-                    .then(if (isCurrent) Modifier.focusRequester(focusCurrent) else Modifier)
+                    .then(if (isCurrent) Modifier.focusRequester(focusCurrent) else Modifier).tvFocus(cell)
                     .alpha(if (i < current) 0.55f else 1f),
-                shape = if (tv) RoundedCornerShape(12.dp) else RoundedCornerShape(if (isCurrent) 22.dp else 14.dp),
+                shape = cell,
                 color = if (isCurrent) ink.selected else ink.cell,
                 contentColor = if (isCurrent) ink.onSelected else ink.fg,
             ) {
@@ -410,7 +422,8 @@ fun ColumnScope.EpisodesContent(
 
 @Composable
 fun TextButtonChip(text: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(if (LocalIsTv.current) 10.dp else 18.dp), color = panelInk().chip, contentColor = panelInk().fg) {
+    val shape = RoundedCornerShape(if (LocalIsTv.current) 10.dp else 18.dp)
+    Surface(onClick = onClick, shape = shape, color = panelInk().chip, contentColor = panelInk().fg, modifier = Modifier.tvFocus(shape)) {
         Text(text, Modifier.padding(horizontal = 12.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
     }
 }
@@ -439,6 +452,7 @@ fun ColumnScope.LinesContent(
                 onClick = { onLine(line.flag) }, shape = rowShape(current),
                 color = if (current) panelInk().selected else panelInk().row,
                 contentColor = if (current) panelInk().onSelected else panelInk().fg,
+                modifier = Modifier.panelRow(current),
             ) {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -746,7 +760,7 @@ fun ColumnScope.SubtitleContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("在线搜索", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                     if (searchState.searching) LoadingIndicator(Modifier.size(20.dp))
-                    else TextButton(onCloseSearch) { Text("收起", color = panelInk().dim) }
+                    else TextButton(onCloseSearch, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("收起", color = panelInk().dim) }
                 }
                 searchState.message?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = panelInk().dim) }
                 searchState.results.forEach { hit ->
@@ -773,6 +787,7 @@ fun TrackRow(label: String, detail: String, selected: Boolean, onClick: () -> Un
         onClick = onClick, shape = rowShape(selected),
         color = if (selected) panelInk().selected else panelInk().row,
         contentColor = if (selected) panelInk().onSelected else panelInk().fg,
+        modifier = Modifier.panelRow(selected),
     ) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -786,7 +801,8 @@ fun TrackRow(label: String, detail: String, selected: Boolean, onClick: () -> Un
 
 @Composable
 fun TextButtonIcon(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(if (LocalIsTv.current) 12.dp else 18.dp), color = panelInk().chip, contentColor = panelInk().fg) {
+    val shape = RoundedCornerShape(if (LocalIsTv.current) 12.dp else 18.dp)
+    Surface(onClick = onClick, shape = shape, color = panelInk().chip, contentColor = panelInk().fg, modifier = Modifier.tvFocus(shape)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, Modifier.size(18.dp))
             Text(text, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelLarge)
@@ -814,7 +830,7 @@ fun ColumnScope.DanmakuContent(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (LocalIsTv.current) {
             OutlinedTextField(
-                draft, { draft = it.take(60) }, Modifier.weight(1f), singleLine = true,
+                draft, { draft = it.take(60) }, Modifier.weight(1f).tvDpadExit(), singleLine = true,
                 placeholder = { Text("发一条弹幕", style = MaterialTheme.typography.bodySmall) },
                 textStyle = MaterialTheme.typography.bodyMedium,
             )
@@ -834,7 +850,7 @@ fun ColumnScope.DanmakuContent(
                 ),
             )
         }
-        TextButton(enabled = draft.isNotBlank(), onClick = { onSend(draft); draft = "" }) { Text("发送", color = panelInk().accent) }
+        TextButton(enabled = draft.isNotBlank(), onClick = { onSend(draft); draft = "" }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("发送", color = panelInk().accent) }
     }
     Surface(shape = rowShape(false), color = panelInk().row, contentColor = panelInk().fg) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -850,7 +866,7 @@ fun ColumnScope.DanmakuContent(
                 )
                 if (state.source.isNotBlank()) Text(state.source, style = MaterialTheme.typography.bodySmall, color = panelInk().dim)
             }
-            TextButton(onSearch) { Text("换一个", color = panelInk().accent) }
+            TextButton(onSearch, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("换一个", color = panelInk().accent) }
         }
     }
     if (state.searching) Text("正在搜索候选…", style = MaterialTheme.typography.bodySmall, color = panelInk().dim)

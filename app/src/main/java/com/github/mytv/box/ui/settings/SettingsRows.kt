@@ -85,6 +85,7 @@ import com.github.mytv.box.data.UserLiveSources
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.live.AddLiveAddressDialog
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.PanelShape
@@ -402,8 +403,8 @@ fun SettingsDialogHost(dialog: SettingsDialog?, ui: SettingsUiState, env: Settin
             onDismissRequest = dismiss,
             title = { Text("恢复「${dialog.group.title}」的默认设置？") },
             text = { Text("只影响这一组，其它分组和观看记录不受影响。") },
-            confirmButton = { TextButton(onClick = { env.vm.reset(dialog.group); dismiss() }) { Text("恢复默认") } },
-            dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { env.vm.reset(dialog.group); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("恢复默认") } },
+            dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
         is SettingsDialog.ChannelSwitch -> GlassAlertDialog(
             onDismissRequest = dismiss,
@@ -421,16 +422,16 @@ fun SettingsDialogHost(dialog: SettingsDialog?, ui: SettingsUiState, env: Settin
                 TextButton(onClick = {
                     env.vm.launch { settings.setUpdateChannel(dialog.target) }
                     dismiss()
-                }) { Text("切换") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("切换") }
             },
-            dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
+            dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
         is SettingsDialog.ConfirmClear -> GlassAlertDialog(
             onDismissRequest = dismiss,
             title = { Text("清理${dialog.entry.title}？") },
             text = { Text(dialog.entry.description + "。" + clearNote(dialog.entry.id)) },
-            confirmButton = { TextButton(onClick = { env.vm.clearStorage(dialog.entry.id); dismiss() }) { Text("清理") } },
-            dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
+            confirmButton = { TextButton(onClick = { env.vm.clearStorage(dialog.entry.id); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清理") } },
+            dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
         is SettingsDialog.ConfirmDeleteAdRule -> GlassAlertDialog(
             onDismissRequest = dismiss,
@@ -440,9 +441,9 @@ fun SettingsDialogHost(dialog: SettingsDialog?, ui: SettingsUiState, env: Settin
                 TextButton(onClick = {
                     env.vm.launch { playerSettings.setAdBlock { p -> p.copy(rules = p.rules.filterNot { it.id == dialog.rule.id }) } }
                     dismiss()
-                }) { Text("删除") }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除") }
             },
-            dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
+            dismissButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
         SettingsDialog.SitePlayers -> {
             val sites = ui.readyConfig?.sites.orEmpty().filter { it.playerType >= 0 }
@@ -460,7 +461,7 @@ fun SettingsDialogHost(dialog: SettingsDialog?, ui: SettingsUiState, env: Settin
                         }
                     }
                 },
-                confirmButton = { TextButton(onClick = dismiss) { Text("知道了") } },
+                confirmButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("知道了") } },
             )
         }
         SettingsDialog.AddLive -> AddLiveAddressDialog(dismiss) { name, url ->
@@ -509,7 +510,7 @@ private fun ChoiceDialog(item: ChoiceItem, dismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = dismiss) { Text("取消") } },
+        confirmButton = { TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
     )
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 }
@@ -533,17 +534,17 @@ private fun TextDialog(item: TextItem, dismiss: () -> Unit) {
                     colors = glassFieldColors(),
                     supportingText = error?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).then(if (LocalIsTv.current) Modifier.tvDpadExit() else Modifier),
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { item.onSubmit(text); dismiss() }, enabled = error == null) { Text("保存") }
+            TextButton(onClick = { item.onSubmit(text); dismiss() }, enabled = error == null, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
         },
         dismissButton = {
             Row {
-                if (item.text.isNotEmpty()) TextButton(onClick = { item.onSubmit(""); dismiss() }) { Text("清空") }
-                TextButton(onClick = dismiss) { Text("取消") }
+                if (item.text.isNotEmpty()) TextButton(onClick = { item.onSubmit(""); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("清空") }
+                TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
             }
         },
     )

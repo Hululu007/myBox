@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +29,7 @@ import com.github.mytv.box.component.ComponentStatus
 import com.github.mytv.box.component.ComponentTask
 import com.github.mytv.box.component.RuntimeComponent
 import com.github.mytv.box.ui.components.GlassAlertDialog
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 
 // ---------------------------------------------------------------------------------------------
@@ -87,19 +89,19 @@ fun ComponentDialog(component: RuntimeComponent, ui: SettingsUiState, env: Setti
         text = { Text(text) },
         confirmButton = {
             when {
-                s.busy -> TextButton(onClick = { manager.cancel(component); dismiss() }) { Text("取消下载") }
-                installed == null -> TextButton(onClick = { manager.install(component); dismiss() }) { Text(if (s.task is ComponentTask.Failed) "重试" else "下载") }
-                s.updateAvailable -> TextButton(onClick = { manager.install(component); dismiss() }) { Text("更新") }
-                else -> TextButton(onClick = dismiss) { Text("关闭") }
+                s.busy -> TextButton(onClick = { manager.cancel(component); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消下载") }
+                installed == null -> TextButton(onClick = { manager.install(component); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(if (s.task is ComponentTask.Failed) "重试" else "下载") }
+                s.updateAvailable -> TextButton(onClick = { manager.install(component); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("更新") }
+                else -> TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") }
             }
         },
         dismissButton = {
             if (installed != null && !s.busy && !s.loaded) {
-                TextButton(onClick = { env.vm.deleteComponent(component); dismiss() }) {
+                TextButton(onClick = { env.vm.deleteComponent(component); dismiss() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     Text("删除", color = MaterialTheme.colorScheme.error)
                 }
             } else if (s.busy || installed == null || s.updateAvailable) {
-                TextButton(onClick = dismiss) { Text("关闭") }
+                TextButton(onClick = dismiss, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("关闭") }
             }
         },
     )

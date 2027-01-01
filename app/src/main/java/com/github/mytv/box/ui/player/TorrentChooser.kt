@@ -51,6 +51,8 @@ import com.github.mytv.box.ui.theme.LocalIsTv
 import java.util.Locale
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.sp
+import com.github.mytv.box.ui.vod.rowFocus
+import com.github.mytv.box.ui.vod.tvFocus
 
 // ---------------------------------------------------------------------------------------------
 // S11「磁力与迅雷链接」：先拿种子信息，再列文件（默认选最大的视频，同名字幕一起加载，非视频灰掉），
@@ -118,7 +120,7 @@ fun TorrentChooserView(
             )
             if (t.unwrapped) Hint(Icons.Rounded.Link, "迅雷链接会先还原成原始地址，再按磁力或直链处理", Modifier.padding(top = 12.dp))
             if (tv) {
-                TextButton(onCancel, Modifier.padding(top = 12.dp)) { Text("取消", color = Color.White) }
+                TextButton(onCancel, Modifier.padding(top = 12.dp).tvFocus(RoundedCornerShape(50))) { Text("取消", color = Color.White) }
             } else {
                 Spacer(Modifier.height(16.dp))
                 GlassPillButton("取消", null, onCancel)
@@ -167,7 +169,7 @@ fun TorrentChooserView(
         if (t.unwrapped) Hint(Icons.Rounded.Link, "迅雷链接会先还原成原始地址，再按磁力或直链处理", Modifier.padding(top = 4.dp))
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
             if (tv) {
-                OutlinedButton(onCopyLink) {
+                OutlinedButton(onCopyLink, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     Icon(Icons.Rounded.ContentCopy, null, tint = Color.White)
                     Text("复制链接", Modifier.padding(start = 6.dp), color = Color.White)
                 }
@@ -175,7 +177,7 @@ fun TorrentChooserView(
                 GlassPillButton("取消", null, onCancel)
                 GlassPillButton("复制链接", Icons.Rounded.ContentCopy, onCopyLink)
             }
-            Button(onPlay, Modifier.focusRequester(playFocus), enabled = t.selected >= 0) {
+            Button(onPlay, Modifier.focusRequester(playFocus).tvFocus(RoundedCornerShape(50)), enabled = t.selected >= 0) {
                 Icon(Icons.Rounded.PlayArrow, null)
                 Text("播放所选文件", Modifier.padding(start = 6.dp))
             }
@@ -207,11 +209,9 @@ private fun FileRow(f: TorrentFileUi, t: TorrentUi, onSelect: (Int) -> Unit) {
     }
     val color = if (video || loadedSub) Color.White else Faint
     val tv = LocalIsTv.current
-    val rowModifier = Modifier.fillMaxWidth()
-        .background(
-            if (!selected) Color.Transparent else if (tv) Color.White.copy(alpha = .1f) else onVideoAccent().copy(alpha = .2f),
-            RoundedCornerShape(if (tv) 12.dp else 18.dp),
-        )
+    val shape = RoundedCornerShape(if (tv) 12.dp else 18.dp)
+    val rowModifier = Modifier.fillMaxWidth().rowFocus(shape)
+        .background(if (!selected) Color.Transparent else if (tv) Color.White.copy(alpha = .1f) else onVideoAccent().copy(alpha = .2f), shape)
         .let { if (video) it.selectable(selected = selected, role = Role.RadioButton) { onSelect(f.index) } else it }
         .padding(horizontal = 12.dp, vertical = 8.dp)
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {

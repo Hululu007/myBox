@@ -115,12 +115,14 @@ import com.github.mytv.box.ui.theme.glassPrimary
 import com.github.mytv.box.ui.theme.glassSegment
 import com.github.mytv.box.ui.vod.ConfigDetailRoute
 import com.github.mytv.box.ui.vod.EmptyState
+import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.KindBadge
 import com.github.mytv.box.ui.vod.ListSkeleton
 import com.github.mytv.box.ui.vod.RawConfigRoute
 import com.github.mytv.box.ui.vod.SiteAvatar
 import com.github.mytv.box.ui.vod.Tone
 import com.github.mytv.box.ui.vod.latencyText
+import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.panelRowFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.SiteEntry
@@ -216,13 +218,16 @@ fun ConfigDetailBody(
                 ready.lines.forEach { line ->
                     val h = lineHealth[line.url]
                     val failed = h != null && !h.ok
-                    FilterChip(
-                        selected = line.url == ready.url,
-                        onClick = { scope.launch { container.sources.selectLine(sub, line) } },
-                        label = {
-                            Text(line.name + (h?.let { " ${latencyText(it.latencyMs, failed)}" } ?: ""))
-                        },
-                    )
+                    ExactFocusSize {
+                        FilterChip(
+                            selected = line.url == ready.url,
+                            onClick = { scope.launch { container.sources.selectLine(sub, line) } },
+                            label = {
+                                Text(line.name + (h?.let { " ${latencyText(it.latencyMs, failed)}" } ?: ""))
+                            },
+                            modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)),
+                        )
+                    }
                 }
                 Text(
                     "当前线路失败时按顺序回退",
@@ -231,10 +236,10 @@ fun ConfigDetailBody(
             }
         }
         PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 12.dp, containerColor = Color.Transparent, divider = {}) {
-            Tab(tab == 0, { tab = 0 }, text = { Text("站点 ${dir.entries.size}") })
-            Tab(tab == 1, { tab = 1 }, text = { Text("解析 ${config.parses.size}") })
-            Tab(tab == 2, { tab = 2 }, text = { Text("直播 ${config.lives.size}") })
-            Tab(tab == 3, { tab = 3 }, text = { Text("爬虫包与壁纸") })
+            Tab(tab == 0, { tab = 0 }, text = { Text("站点 ${dir.entries.size}") }, modifier = Modifier.menuFocus())
+            Tab(tab == 1, { tab = 1 }, text = { Text("解析 ${config.parses.size}") }, modifier = Modifier.menuFocus())
+            Tab(tab == 2, { tab = 2 }, text = { Text("直播 ${config.lives.size}") }, modifier = Modifier.menuFocus())
+            Tab(tab == 3, { tab = 3 }, text = { Text("爬虫包与壁纸") }, modifier = Modifier.menuFocus())
         }
         when (tab) {
             0 -> SitesTab(
@@ -321,15 +326,19 @@ private fun SitesTab(
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
-                    AssistChip(onClick = { sortMenu = true }, label = { Text(sort.label) }, leadingIcon = { Icon(Icons.Rounded.Sort, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null) })
+                    ExactFocusSize {
+                        AssistChip(onClick = { sortMenu = true }, label = { Text(sort.label) }, leadingIcon = { Icon(Icons.Rounded.Sort, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, null) }, modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                    }
                     DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
-                        SiteSort.entries.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, onClick = { sortMenu = false; onSort(s) }) }
+                        SiteSort.entries.forEach { s -> DropdownMenuItem(text = { Text(s.label) }, onClick = { sortMenu = false; onSort(s) }, modifier = Modifier.menuFocus()) }
                         HorizontalDivider()
-                        DropdownMenuItem(text = { Text("恢复默认（清除置顶、隐藏与顺序）") }, onClick = { sortMenu = false; onReset() })
+                        DropdownMenuItem(text = { Text("恢复默认（清除置顶、隐藏与顺序）") }, onClick = { sortMenu = false; onReset() }, modifier = Modifier.menuFocus())
                     }
                 }
                 Text("可搜索 ${entries.count { it.searchable }}", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, modifier = Modifier.weight(1f))
-                AssistChip(onClick = { onSpeed(entries.filter { it.supported }) }, label = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null, Modifier.size(18.dp)) })
+                ExactFocusSize {
+                    AssistChip(onClick = { onSpeed(entries.filter { it.supported }) }, label = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null, Modifier.size(18.dp)) }, modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                }
             }
         }
         itemsIndexed(working, key = { _, e -> e.key }) { i, e ->
@@ -419,10 +428,10 @@ private fun SitesTab(
                     }
                 }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; onPin(e) })
-                    DropdownMenuItem(text = { Text("上移") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { menu = false; onMove(e, -1) })
-                    DropdownMenuItem(text = { Text("下移") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { menu = false; onMove(e, 1) })
-                    DropdownMenuItem(text = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null) }, onClick = { menu = false; onSpeed(listOf(e)) })
+                    DropdownMenuItem(text = { Text(if (e.pinned) "取消置顶" else "置顶") }, leadingIcon = { Icon(Icons.Rounded.PushPin, null) }, onClick = { menu = false; onPin(e) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("上移") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) }, onClick = { menu = false; onMove(e, -1) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("下移") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) }, onClick = { menu = false; onMove(e, 1) }, modifier = Modifier.menuFocus())
+                    DropdownMenuItem(text = { Text("测速") }, leadingIcon = { Icon(Icons.Rounded.Speed, null) }, onClick = { menu = false; onSpeed(listOf(e)) }, modifier = Modifier.menuFocus())
                 }
             } }
         }
@@ -513,7 +522,7 @@ private fun ExtrasTab(
             Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("爬虫包", style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 // 设计稿 S05：全部重下，清掉缓存后下次打开时重新下载
-                TextButton(onClick = onRedownload) { Text("全部重下") }
+                TextButton(onClick = onRedownload, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("全部重下") }
             }
         }
         if (config.spider == null && jars.isEmpty()) item { Text("没有爬虫包。", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -688,14 +697,16 @@ fun RawConfigScreen(container: AppContainer, route: RawConfigRoute, back: () -> 
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 8.dp)) {
                             items(TOP_KEYS.filter { k -> t.contains("\"$k\"") }) { k ->
-                                AssistChip(onClick = {
-                                    val i = lines.indexOfFirst { it.contains("\"$k\"") }
-                                    if (i >= 0) scope.launch { list.animateScrollToItem(i + 1) }
-                                }, label = { Text(k) })
+                                ExactFocusSize {
+                                    AssistChip(onClick = {
+                                        val i = lines.indexOfFirst { it.contains("\"$k\"") }
+                                        if (i >= 0) scope.launch { list.animateScrollToItem(i + 1) }
+                                    }, label = { Text(k) }, modifier = Modifier.tvFocus(RoundedCornerShape(8.dp)))
+                                }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { saver.launch("${route.name}.json") }) {
+                            TextButton(onClick = { saver.launch("${route.name}.json") }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                                 Icon(Icons.Rounded.Save, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("另存为文件")
                             }
                         }

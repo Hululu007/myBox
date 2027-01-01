@@ -63,6 +63,7 @@ import com.github.mytv.box.ui.components.MessageBox
 import com.github.mytv.box.ui.theme.GlassLevel
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.glass
+import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -162,9 +163,9 @@ fun CrashReportScreen(back: () -> Unit) {
                         CrashReportsBus.changed()
                         Toast.makeText(context, if (ok) "已删除崩溃报告" else "删除失败", Toast.LENGTH_SHORT).show()
                     }
-                }) { Text("删除", color = MaterialTheme.colorScheme.error) }
+                }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("删除", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") } },
         )
     }
 }

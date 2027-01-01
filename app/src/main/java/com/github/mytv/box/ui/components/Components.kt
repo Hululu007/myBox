@@ -1,5 +1,6 @@
 package com.github.mytv.box.ui.components
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -28,6 +30,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.input.key.onKeyEvent
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -207,9 +210,24 @@ fun Modifier.tvDpadExit(): Modifier {
     }
 }
 
+/**
+ * 整页可聚焦、面板嵌在里面的页面（两个播放页）用，放在 `focusable()` 前面：返回键直接走 BackHandler。
+ * 不挂的话，Android 12 及更早的系统上 Compose 先把返回键当成「退到外层焦点」：第一下面板没关，焦点却退到了整页上，
+ * 方向键从此没反应，要再按一次才关。Android 13 起系统先处理返回，按键到不了这里。
+ */
+@Composable
+fun Modifier.backKeyToHandler(): Modifier {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher ?: return this
+    return onKeyEvent { e ->
+        if (e.key != Key.Back) return@onKeyEvent false
+        if (e.type == KeyEventType.KeyUp && !e.nativeKeyEvent.isCanceled) dispatcher.onBackPressed()
+        true
+    }
+}
+
 @Composable
 fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回") }
+    IconButton(onClick = onBack, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回") }
 }
 
 /**
