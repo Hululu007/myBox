@@ -118,7 +118,6 @@ import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.CornerBadge
 import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.cardText
-import com.github.mytv.box.ui.vod.openable
 import com.github.mytv.box.ui.vod.rememberLoadFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.catalog.CatalogGenreCard
@@ -649,7 +648,7 @@ private val ScoreBadgeShape = RoundedCornerShape(bottomStart = 8.dp)
 private fun AiringCard(item: CatalogItem, tv: Boolean, onClick: () -> Unit) {
     val shape = CatalogCardShape
     val width = if (tv) 178.dp else 100.dp
-    Column(Modifier.width(width).tvFocus(shape).openable(onClick = onClick)) {
+    Column(Modifier.width(width).tvFocus(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(if (tv) 16f / 9f else 2f / 3f)
                 .clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -822,7 +821,7 @@ internal fun WarmPosterTexts(items: List<CatalogItem>) {
 @Composable
 internal fun CatalogPosterCard(item: CatalogItem, width: Dp, onClick: () -> Unit) {
     val shape = CatalogCardShape
-    Column(Modifier.width(width).tvFocus(shape).openable(onClick = onClick)) {
+    Column(Modifier.width(width).tvFocus(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -857,7 +856,7 @@ internal fun CatalogPosterCard(item: CatalogItem, width: Dp, onClick: () -> Unit
 @Composable
 internal fun CatalogLandscapeCard(item: CatalogItem, width: Dp, onClick: () -> Unit) {
     val shape = CatalogCardShape
-    Column(Modifier.width(width).tvFocus(shape).openable(onClick = onClick)) {
+    Column(Modifier.width(width).tvFocus(shape).clickable(onClick = onClick)) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),

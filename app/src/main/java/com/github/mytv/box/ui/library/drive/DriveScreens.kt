@@ -275,14 +275,15 @@ fun DrivesSection(container: AppContainer, nav: Navigator, modifier: Modifier = 
 
     val gutter = horizontalGutter()
     val list = drives
+    if (list == null) {
+        // 清单读出来再建列表：先建一个只有加载圈的，从网盘里返回时记着的滚动位置就被它冲掉了
+        Box(modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+        return
+    }
     // 手机（设计稿 S16 v0.7）：每组一张玻璃面板，面板离屏幕边 16 dp，分组标题对齐 24 dp
     val side = phoneDp(8.dp)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = gutter - 8.dp, end = gutter - 8.dp, top = 8.dp, bottom = 8.dp + bottomPadding + phoneDp(Space.Section))) {
         header()
-        if (list == null) {
-            item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() } }
-            return@LazyColumn
-        }
         val saf = list.filter { it.type == DriveType.Saf }
         val localCount = 1 + saf.size
         item { SectionTitle("本机", Modifier.padding(horizontal = 8.dp)) }

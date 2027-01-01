@@ -10,6 +10,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
@@ -19,6 +20,7 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import com.github.mytv.box.ui.components.LocalBottomBarInset
+import com.github.mytv.box.ui.theme.LocalIsTv
 
 /**
  * 页面离开时维持原来的大小和底部留白，不跟着导航栏的收起重排。
@@ -29,6 +31,8 @@ import com.github.mytv.box.ui.components.LocalBottomBarInset
  *
  * 是不是要离开，看它还在不在 [backStack] 栈顶，不看切换动画：动画比导航栏的变化晚一帧才开始，那一帧已经重排完了。
  * [barInset] 是手机底栏的高度（没有底栏的窗口为 0），只有 [withBar] 里的页面要让出来。
+ *
+ * 电视上每页还带着自己的 [PageFocus]：返回时焦点还给离开前停着的那一处。
  */
 @Composable
 internal fun rememberSteadyPages(backStack: List<NavKey>, barInset: Dp, withBar: List<NavKey>): NavEntryDecorator<NavKey> {
@@ -48,7 +52,8 @@ private fun contentKeyOf(key: NavKey): Any = NavEntry(key) {}.contentKey
 @Composable
 private fun SteadyPage(entry: NavEntry<NavKey>, barInset: Dp, leaving: () -> Boolean) {
     val kept = remember { KeptConstraints() }
-    CompositionLocalProvider(LocalBottomBarInset provides barInset) {
+    val focus = if (LocalIsTv.current) rememberSaveable(saver = PageFocus.saver(leaving)) { PageFocus(leaving = leaving) } else null
+    CompositionLocalProvider(LocalBottomBarInset provides barInset, LocalPageFocus provides focus) {
         Box(
             Modifier.layout { measurable, now ->
                 if (!leaving()) kept.value = now
@@ -60,7 +65,10 @@ private fun SteadyPage(entry: NavEntry<NavKey>, barInset: Dp, leaving: () -> Boo
                 layout(page.width + shift, page.height) { page.place(shift, 0) }
             }.then(if (barInset > 0.dp) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
             propagateMinConstraints = true,
-        ) { entry.Content() }
+        ) {
+            focus?.Return()
+            entry.Content()
+        }
     }
 }
 

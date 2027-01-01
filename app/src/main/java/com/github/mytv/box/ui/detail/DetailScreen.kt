@@ -132,6 +132,7 @@ import com.github.mytv.box.ui.components.ShelfRow
 import com.github.mytv.box.ui.navigation.DetailRoute
 import com.github.mytv.box.ui.navigation.SearchQueryRoute
 import com.github.mytv.box.ui.navigation.VodPlayerRoute
+import com.github.mytv.box.ui.navigation.rememberReturned
 import com.github.mytv.box.ui.theme.AmbientBackdrop
 import com.github.mytv.box.ui.theme.AmbientShade
 import com.github.mytv.box.ui.theme.LocalIsTv
@@ -356,7 +357,8 @@ fun splitPeople(text: String?): List<String> =
 @Composable
 private fun TvDetailContent(d: VodDetail, ui: DetailUiState, record: VodRecord?, collect: VodCollect?, grid: Boolean, vm: DetailViewModel, a: DetailActions) {
     val playFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { playFocus.requestFocus() } }
+    val returned = rememberReturned()
+    LaunchedEffect(Unit) { if (!returned) runCatching { playFocus.requestFocus() } }
     val line = d.lines.getOrNull(ui.line)
     // 卡片与封面的 sharedElement 在 NavDisplay 层完成；这里补背景淡入和详情晚到时的封面局部过渡
     val appear = rememberDetailAppear(d.vodId)

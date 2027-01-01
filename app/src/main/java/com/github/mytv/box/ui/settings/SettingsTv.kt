@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.github.mytv.box.ui.navigation.SettingsRoute
+import com.github.mytv.box.ui.navigation.rememberReturned
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
 
@@ -111,7 +112,9 @@ fun SettingsTvScreen(ui: SettingsUiState, items: SettingsItems, env: SettingsEnv
             TvLevel.Groups -> back()
         }
     }
+    val returned = rememberReturned()
     LaunchedEffect(Unit) {
+        if (returned) return@LaunchedEffect
         if (route.group != null) focusItems() else runCatching { groupFocus.getValue(selected).requestFocus() }
     }
 

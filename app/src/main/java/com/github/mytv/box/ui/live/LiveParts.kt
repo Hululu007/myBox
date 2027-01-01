@@ -102,6 +102,7 @@ import com.github.mytv.box.ui.player.KernelListener
 import com.github.mytv.box.ui.player.KernelPlayer
 import com.github.mytv.box.ui.player.PlayerSurface
 import com.github.mytv.box.ui.player.WebSniffer
+import com.github.mytv.box.ui.navigation.returnSpot
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.LocalPathStatus
 import com.github.mytv.box.ui.vod.tvFocus
@@ -328,7 +329,7 @@ fun FocusSurface(
     val shape = if (!tv && selected && selectedShape != null) selectedShape else shape
     Surface(
         onClick = onClick,
-        modifier = modifier.scale(scale).then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+        modifier = modifier.returnSpot().scale(scale).then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
             .then(if (focused) Modifier.border(2.dp, colors.border, shape) else Modifier),
         shape = shape, color = bg, contentColor = fg, interactionSource = interaction,
     ) { content(fg) }

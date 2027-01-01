@@ -1,6 +1,5 @@
 package com.github.mytv.box.ui.vod
 
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.AnimationSpec
@@ -40,10 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositeKeyHashCode
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.currentCompositeKeyHashCode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,8 +50,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,7 +73,6 @@ import coil3.compose.AsyncImage
 import com.github.mytv.box.tvbox.VodItem
 import com.github.mytv.box.tvbox.VodStyle
 import com.github.mytv.box.ui.components.WarmTexts
-import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.LocalReduceMotion
 import com.github.mytv.box.vod.SiteKind
 import java.text.BreakIterator
@@ -374,33 +367,6 @@ private fun PosterShare.onOpen(vodId: String, onClick: () -> Unit): () -> Unit {
 }
 
 /**
- * 电视：从详情、搜索返回时把焦点还给刚才点开的那张（[opened]），否则焦点落在侧边导航上，得重新走一遍。
- * 只看这一页是不是正在进场：滚动、换频道时又组合到同一部片子，不能把焦点抢过来。
- */
-@Composable
-private fun returnFocus(opened: Boolean): Modifier {
-    if (!opened || !LocalIsTv.current || LocalVodSharedTransitionScope.current == null) return Modifier
-    val page = LocalNavAnimatedContentScope.current.transition
-    val back = remember { if (page.currentState == EnterExitState.PreEnter) FocusRequester() else null } ?: return Modifier
-    LaunchedEffect(back) { runCatching { back.requestFocus() } }
-    return Modifier.focusRequester(back)
-}
-
-/** 最近一次点开的目录、继续观看卡片在界面里的位置。同一部片子会同时出现在几行里，光看片子认不出是哪一张。 */
-private var openedSpot: CompositeKeyHashCode? = null
-
-/** 点开会离开这一页的卡片（目录、继续观看）用它代替 clickable：返回时焦点还给它，见 [returnFocus]。[VodCard] 自己有一套，按片子认。 */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-internal fun Modifier.openable(onLongClick: (() -> Unit)? = null, onClick: () -> Unit): Modifier {
-    val spot = currentCompositeKeyHashCode
-    return this.then(returnFocus(spot == openedSpot)).combinedClickable(
-        onLongClick = onLongClick?.let { { openedSpot = spot; it() } },
-        onClick = { openedSpot = spot; onClick() },
-    )
-}
-
-/**
  * 片子卡片：按 [style] 画海报 / 圆形 / 横排列表。角标 `vod_remarks` 放左下，评分（remarks 里的 x.x 分）放右上。
  * 文件夹条目画文件夹图标。电视上获得焦点放大并描边。
  */
@@ -417,11 +383,10 @@ fun VodCard(
 ) {
     val share = remember(item.vodId) { PosterShare(item.vodId) }
     val open = share.onOpen(item.vodId, onClick)
-    val returned = returnFocus(share.attached)
     if (style.isList) {
         val shape = CardShape
         Row(
-            modifier.fillMaxWidth().tvFocus(shape).clip(shape).then(returned)
+            modifier.fillMaxWidth().tvFocus(shape).clip(shape)
                 .combinedClickable(onClick = open, onLongClick = onLongClick).padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -444,7 +409,7 @@ fun VodCard(
     val shape: Shape = if (style.isOval) CircleShape else CardShape
     Column(modifier, horizontalAlignment = if (style.isOval) Alignment.CenterHorizontally else Alignment.Start) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(style.ratio).tvFocus(shape).clip(shape).then(returned)
+            Modifier.fillMaxWidth().aspectRatio(style.ratio).tvFocus(shape).clip(shape)
                 .combinedClickable(onClick = open, onLongClick = onLongClick),
         ) {
             Poster(

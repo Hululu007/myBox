@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.github.mytv.box.ui.navigation.returnSpot
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import kotlinx.coroutines.launch
@@ -63,21 +64,27 @@ import kotlinx.coroutines.launch
  *
  * 应用里几乎每个可点的东西（每张海报）都挂着它，所以写成 Modifier.Node：不在组合里存状态，焦点变化不触发重组，
  * 没拿到过焦点的卡片不建图形层、也不建动画对象。
+ *
+ * 同时登记成 [returnSpot]：从别的页面返回时，焦点还给离开前停着的那一个。
  */
+@Composable
 fun Modifier.tvFocus(shape: Shape = RoundedCornerShape(12.dp), scale: Float = 1.08f): Modifier =
-    this then FocusLiftElement(shape, scale) then FocusFrameElement(shape, row = false, inset = 0.dp)
+    this then FocusLiftElement(shape, scale) then FocusFrameElement(shape, row = false, inset = 0.dp) then Modifier.returnSpot()
 
 /**
  * 面板里整行宽的列表项的焦点样式：垫一层淡底色加描边，不放大、不投影，内容不会伸出面板被裁掉。
  * [inset] 是描边离行边缘的距离：行紧贴大圆角面板的边时留一点，首尾两行的描边才不会被面板的圆角切掉。
  */
+@Composable
 fun Modifier.rowFocus(shape: Shape = RoundedCornerShape(12.dp), inset: Dp = 0.dp): Modifier =
-    this then FocusFrameElement(shape, row = true, inset)
+    this then FocusFrameElement(shape, row = true, inset) then Modifier.returnSpot()
 
 /** 玻璃面板（[Space.Panel] 圆角）里一行的 [rowFocus]：描边与面板的圆角同心。 */
+@Composable
 fun Modifier.panelRowFocus(): Modifier = rowFocus(PanelRowShape, PanelRowInset)
 
 /** 下拉菜单项和页签的 [rowFocus]：它们铺满整行、紧挨着彼此，描边往里收一点，首尾两项才不会贴上菜单的圆角。 */
+@Composable
 internal fun Modifier.menuFocus(): Modifier = rowFocus(RoundedCornerShape(12.dp), 4.dp)
 
 /**

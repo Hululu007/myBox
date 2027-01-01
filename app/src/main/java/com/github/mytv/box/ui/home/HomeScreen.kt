@@ -3,6 +3,7 @@ package com.github.mytv.box.ui.home
 import com.github.mytv.box.ui.components.LocalBottomBarInset
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,7 +108,6 @@ import com.github.mytv.box.ui.vod.FolderRoute
 import com.github.mytv.box.ui.vod.SourceSwitchPanel
 import com.github.mytv.box.ui.vod.StorageAccessPrompt
 import com.github.mytv.box.ui.vod.Tone
-import com.github.mytv.box.ui.vod.openable
 import com.github.mytv.box.ui.vod.rememberStorageAccess
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.catalog.CatalogGenreCard
@@ -482,7 +482,7 @@ fun ContinueCard(r: VodRecord, modifier: Modifier = Modifier, onClick: () -> Uni
                 .onFocusChanged { focused = it.hasFocus; if (it.hasFocus) onFocus?.invoke() }
                 .tvFocus(shape).clip(shape)
                 .then(if (tv) Modifier.alpha(if (focused) 1f else .85f) else Modifier)
-                .openable(onLongClick, onClick)
+                .combinedClickable(onLongClick = onLongClick, onClick = onClick)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             if (!r.vodPic.isNullOrBlank()) AsyncImage(r.vodPic, r.vodName, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

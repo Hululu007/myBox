@@ -87,6 +87,8 @@ import com.github.mytv.box.ui.discover.PosterRow
 import com.github.mytv.box.ui.discover.RowSourceTag
 import com.github.mytv.box.ui.navigation.DetailRoute
 import com.github.mytv.box.ui.navigation.SearchQueryRoute
+import com.github.mytv.box.ui.navigation.rememberReturned
+import com.github.mytv.box.ui.navigation.returnSpot
 import com.github.mytv.box.ui.vod.CardStyle
 import com.github.mytv.box.ui.vod.CategoryPane
 import com.github.mytv.box.ui.vod.EmptyState
@@ -157,8 +159,9 @@ internal fun TvHome(
     LaunchedEffect(backdrop) { snapshotFlow { backdrop.value?.pic }.collectLatest { applyCoverSeed(container, context, it) } }
     val firstFocus = remember { FocusRequester() }
     val rec = current == HomeChannel.Rec
-    // 首次进入（每个站点一次）把焦点放到第一张卡片上；之后在频道行里来回切不再抢焦点，返回时停在分类频道的也一样
-    var firstFocusDone by remember(site.key) { mutableStateOf(!rec) }
+    val returned = rememberReturned()
+    // 首次进入（每个站点一次）把焦点放到第一张卡片上；之后在频道行里来回切不再抢焦点，从别的页面返回时也一样
+    var firstFocusDone by remember(site.key) { mutableStateOf(!rec || returned) }
     val cardsFocused = remember { booleanArrayOf(false) }
     val continueList = remember(ui.history, ui.ready, ui.hidden) { ui.history.continueWatching(vm::hasSite, ui.hidden) }
     // 只有背景大图和大字信息读它（[TvHeroBackground]、[TvHeroInfo]）：每次焦点停稳都会变，在这里读的话整页都要跟着重组
@@ -206,7 +209,7 @@ internal fun TvHome(
             LaunchedEffect(ui.homeLoaded, continueList.isNotEmpty()) {
                 if (!firstFocusDone && (ui.homeLoaded || continueList.isNotEmpty())) {
                     delay(150)
-                    // 从详情、搜索返回时焦点已经还给刚才点开的那张，不抢
+                    // 用户已经自己走到某张卡片上了，不抢
                     if (cardsFocused[0] || runCatching { firstFocus.requestFocus() }.isSuccess) firstFocusDone = true
                 }
             }
@@ -371,7 +374,7 @@ private fun TvPill(
             selected -> c.onSurface
             else -> c.onSurfaceVariant
         },
-        modifier = modifier.onFocusChanged {
+        modifier = modifier.returnSpot().onFocusChanged {
             focused = it.hasFocus
             onFocused(it.hasFocus)
         },

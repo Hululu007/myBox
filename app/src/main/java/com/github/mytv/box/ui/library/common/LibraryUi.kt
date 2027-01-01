@@ -97,6 +97,7 @@ import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.AmbientShade
 import com.github.mytv.box.ui.theme.FilmTitleXlStyle
 import com.github.mytv.box.ui.theme.GlassLevel
+import com.github.mytv.box.ui.navigation.returnSpot
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.PanelShape
 import com.github.mytv.box.ui.theme.Space
@@ -129,7 +130,7 @@ fun Modifier.focusRing(interaction: MutableInteractionSource, shape: Shape = Rou
     val tv = LocalIsTv.current
     val scale by animateFloatAsState(if (focused && tv) 1.08f else 1f, label = "focusScale")
     val glow = MaterialTheme.colorScheme.primary
-    return this
+    return returnSpot()
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -249,6 +250,7 @@ fun FocusListRow(
     val shape = RoundedCornerShape(if (tv) 14.dp else 20.dp)
     Row(
         modifier
+            .returnSpot()
             .fillMaxWidth()
             .clip(shape)
             .then(if (focused && !tv) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
