@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -145,7 +146,7 @@ data class EpisodeProgress(val index: Int, val name: String, val positionMs: Lon
 
 class HistoryViewModel(private val c: AppContainer) : ViewModel() {
     /** 正在等待撤销的删除：5 秒后真正删除。 */
-    private val pending = MutableStateFlow<Set<Long>>(emptySet())
+    private val pending = MutableStateFlow<Map<Long, VodRecord>>(emptyMap())
 
     val records: StateFlow<List<VodRecord>?> = combine(c.history.observe(), pending) { list, p -> list.filter { it.id !in p } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -190,12 +191,15 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
 
     private val prefs = c.vodExtras.vodPrefs()
 
-    fun stage(ids: Set<Long>) = pending.update { it + ids }
-    fun undo(ids: Set<Long>) = pending.update { it - ids }
+    fun stage(records: List<VodRecord>) = pending.update { it + records.associateBy { r -> r.id } }
+    fun undo(records: List<VodRecord>) = pending.update { it - records.map { r -> r.id }.toSet() }
 
-    /** 删除连同这一集的播放进度一起清掉。 */
+    /** 离开页面时「撤销」也没了：还在等的删除马上做掉，不然回来时它们又都在。 */
+    fun commitPending() = pending.value.values.toList().let { if (it.isNotEmpty()) commit(it) }
+
+    /** 删除连同这一集的播放进度一起清掉。离开页面时也要做完，所以不用 viewModelScope。 */
     fun commit(records: List<VodRecord>) {
-        viewModelScope.launch {
+        c.appScope.launch {
             records.forEach { c.history.clearPosition(it.sourceKey, it.vodId, it.flag, it.episodeIndex) }
             c.history.delete(records.map { it.id })
             pending.update { it - records.map { r -> r.id }.toSet() }
@@ -238,6 +242,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
     val tv = LocalIsTv.current
     val snackbar = remember { SnackbarHostState() }
     val listFocus = remember { FocusRequester() }
+    DisposableEffect(vm) { onDispose { vm.commitPending() } }
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf<HistoryFilter>(HistoryFilter.All) }
     var selection by rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -277,15 +282,14 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
     }
     fun delete(list: List<VodRecord>) {
         if (list.isEmpty()) return
-        val ids = list.map { it.id }.toSet()
-        vm.stage(ids)
+        vm.stage(list)
         exitSelection()
         scope.launch {
             snackbar.makeWay(tv)
             val result = withTimeoutOrNull(5_000) {
                 snackbar.showSnackbar("已删除 ${list.size} 条，连同播放进度", actionLabel = "撤销", duration = SnackbarDuration.Indefinite)
             }
-            if (result == SnackbarResult.ActionPerformed) vm.undo(ids) else {
+            if (result == SnackbarResult.ActionPerformed) vm.undo(list) else {
                 // 是被后一条顶掉的话，这时亮着的已经是后一条，不能再收
                 if (result == null) snackbar.currentSnackbarData?.dismiss()
                 vm.commit(list)
