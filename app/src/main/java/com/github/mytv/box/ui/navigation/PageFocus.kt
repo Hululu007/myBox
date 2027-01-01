@@ -26,6 +26,12 @@ import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.requestFocus
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.KeyInputModifierNode
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.ModifierNodeElement
@@ -149,6 +155,8 @@ internal fun rememberReturned(): Boolean {
  * 放在 clickable（或 Surface）的外层。
  *
  * 靠它在界面里的位置认人：列表里按条目的 key，别处按第几个。所以是 Composable。
+ *
+ * 顺带挡住不是在它上面开始按的 OK：长按弹出菜单时手还没松，按键接着发到菜单里，松手会直接点中第一项。
  */
 @Composable
 internal fun Modifier.returnSpot(): Modifier =
@@ -167,7 +175,7 @@ private data class ReturnSpotElement(val spot: CompositeKeyHashCode) : ModifierN
 }
 
 internal class ReturnSpotNode(var spot: CompositeKeyHashCode) :
-    Modifier.Node(), FocusEventModifierNode, FocusRequesterModifierNode, CompositionLocalConsumerModifierNode {
+    Modifier.Node(), FocusEventModifierNode, FocusRequesterModifierNode, KeyInputModifierNode, CompositionLocalConsumerModifierNode {
     private var page: PageFocus? = null
     private var focused = false
 
@@ -188,4 +196,12 @@ internal class ReturnSpotNode(var spot: CompositeKeyHashCode) :
         focused = focusState.isFocused
         if (focused) page?.focused(spot)
     }
+
+    /** 按住时系统不停地重发「按下」。头一下之后的都拦掉，在这里开始的那次按下照样算数，长按是 clickable 自己计时的。 */
+    override fun onPreKeyEvent(event: KeyEvent): Boolean =
+        event.type == KeyEventType.KeyDown && event.key in OK_KEYS && event.nativeKeyEvent.repeatCount > 0
+
+    override fun onKeyEvent(event: KeyEvent): Boolean = false
 }
+
+private val OK_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
