@@ -502,6 +502,7 @@ private fun TvDiscover(
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(
                                 onClick = { onDetail(hero) },
+                                modifier = Modifier.tvFocus(CircleShape),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
                             ) {
                                 Icon(Icons.Rounded.Info, null, Modifier.size(18.dp))
@@ -510,6 +511,7 @@ private fun TvDiscover(
                             }
                             OutlinedButton(
                                 onClick = { onSearchItem(hero) },
+                                modifier = Modifier.tvFocus(CircleShape),
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = .55f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                             ) {
@@ -1008,7 +1010,7 @@ private fun AgeBanner(text: String, onRefresh: () -> Unit) {
             Icon(Icons.Rounded.Schedule, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             Spacer(Modifier.width(8.dp))
             Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRefresh) { Text("刷新") }
+            TextButton(onClick = onRefresh, modifier = Modifier.tvFocus(CircleShape)) { Text("刷新") }
         }
     }
 }
@@ -1020,8 +1022,8 @@ private fun ErrorBanner(text: String, onRetry: () -> Unit, onDismiss: () -> Unit
             Icon(Icons.Rounded.WifiOff, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            TextButton(onClick = onRetry) { Text("重试") }
-            IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "关闭", Modifier.size(18.dp)) }
+            TextButton(onClick = onRetry, modifier = Modifier.tvFocus(CircleShape)) { Text("重试") }
+            IconButton(onClick = onDismiss, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Close, "关闭", Modifier.size(18.dp)) }
         }
     }
 }
@@ -1072,7 +1074,7 @@ internal fun DiscoverFooter(showTmdb: Boolean, onEdit: () -> Unit, editLabel: St
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onClick = onEdit) {
+        TextButton(onClick = onEdit, modifier = Modifier.tvFocus(CircleShape)) {
             Icon(Icons.Rounded.Tune, null, Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(editLabel)

@@ -821,7 +821,7 @@ private fun Description(d: VodDetail, ui: DetailUiState) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("简介", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起" else "展开") }
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(if (expanded) "收起" else "展开") }
         }
         if (douban != null) {
             FlowRow(
