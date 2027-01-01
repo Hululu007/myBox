@@ -1,6 +1,9 @@
 package com.github.mytv.box.ui.components
 
+import android.os.SystemClock
 import android.view.InputDevice
+import android.view.KeyEvent as AndroidKeyEvent
+import android.view.View
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -31,6 +34,7 @@ import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.onKeyEvent
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -43,7 +47,10 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -201,13 +208,24 @@ fun RequestTvFocus(requester: FocusRequester, key: Any? = Unit) {
  * 只能靠系统键盘上的「下一项」出去。键盘开着时方向键归键盘用，按键到不了这里。
  *
  * [right] 给右边有按钮的输入框（见 [RowWithActions]）：按「右」也离开。接了实体键盘时不算，「右」还是移动光标。
+ *
+ * 走进来时把光标放到末尾：默认在最前面，框里已经有「https://」的话，打的字全插到它前面去了。
  * 手机上什么都不做。
  */
 @Composable
 fun Modifier.tvDpadExit(right: Boolean = false): Modifier {
     if (!LocalIsTv.current) return this
     val manager = LocalFocusManager.current
-    return onPreviewKeyEvent { e ->
+    val view = LocalView.current
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        // 点进来的（飞鼠、触屏）光标已经在点的地方
+        if (!focused || view.isInTouchMode) return@LaunchedEffect
+        // 等输入框进到能打字的状态
+        repeat(2) { withFrameNanos {} }
+        view.pressMoveToEnd()
+    }
+    return onFocusChanged { focused = it.hasFocus }.onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key) {
             Key.DirectionDown -> manager.moveFocus(FocusDirection.Down)
@@ -215,6 +233,14 @@ fun Modifier.tvDpadExit(right: Boolean = false): Modifier {
             Key.DirectionRight -> right && !e.fromKeyboard() && manager.moveFocus(FocusDirection.Right)
             else -> false
         }
+    }
+}
+
+/** 按一下 End：输入框只收字符串时，光标在哪只有它自己知道，用按键让它挪。安卓上 Compose 不认 Ctrl + End。 */
+private fun View.pressMoveToEnd() {
+    val now = SystemClock.uptimeMillis()
+    for (action in intArrayOf(AndroidKeyEvent.ACTION_DOWN, AndroidKeyEvent.ACTION_UP)) {
+        dispatchKeyEvent(AndroidKeyEvent(now, now, action, AndroidKeyEvent.KEYCODE_MOVE_END, 0))
     }
 }
 

@@ -228,6 +228,22 @@ class TvPanelKeysTest {
         compose.onNode(isFocused()).assert(hasText("上面"))
     }
 
+    /** 走进已经有字的输入框，接着往后打；原来光标在最前面，打的字插到「https://」前面去了。 */
+    @Test
+    fun textFieldStartsAtTheEnd() {
+        var url by mutableStateOf("https://")
+        show {
+            Column {
+                TextButton({}) { Text("上面") }
+                LibTextField(url, { url = it }, Modifier.testTag("field"), singleLine = true)
+            }
+        }
+        compose.onNodeWithText("上面").requestFocus()
+        press(Key.DirectionDown)
+        press(Key.A)
+        assertEquals("https://a", url)
+    }
+
     /** 换源提示：面板开着时不抢焦点，面板关掉后落在「立即换」，方向键只在三个按钮之间走。 */
     @Test
     fun autoChangePromptWaitsForPanelAndKeepsFocus() {
