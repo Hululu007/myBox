@@ -5,7 +5,11 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Text
@@ -31,6 +35,8 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -39,12 +45,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import com.github.mytv.box.data.TvNavLayout
+import com.github.mytv.box.ui.TvNavigationRail
 import com.github.mytv.box.ui.components.backKeyToHandler
 import com.github.mytv.box.ui.library.common.LibTextField
+import com.github.mytv.box.ui.navigation.MineRoute
 import com.github.mytv.box.ui.player.ActionRow
 import com.github.mytv.box.ui.player.AutoChangeOverlay
 import com.github.mytv.box.ui.player.AutoChangePrompt
@@ -69,6 +79,40 @@ class TvPanelKeysTest {
     val compose = createComposeRule()
 
     private var open by mutableStateOf(true)
+
+    /**
+     * 「我的」：第一张卡片按「上」要到右上角的齿轮，原来斜着跳到了侧栏的「首页」上。
+     * 进侧栏只按「左」，停在当前页的图标上，原来是几何上最近的那个（设计稿：焦点停在当前页面对应的项上）。
+     */
+    @Test
+    fun onlyLeftEntersTheRail() {
+        lateinit var input: InputModeManager
+        compose.setContent {
+            input = LocalInputModeManager.current
+            CompositionLocalProvider(LocalIsTv provides true) {
+                Row(Modifier.fillMaxSize()) {
+                    TvNavigationRail(TvNavLayout.defaults(), MineRoute, hasUpdate = false, onClick = {}, onLongClick = {})
+                    Box(Modifier.weight(1f).fillMaxHeight().keepVerticalFocusInside()) {
+                        Box(Modifier.align(Alignment.TopEnd).size(48.dp).testTag("设置").focusable())
+                        Box(Modifier.padding(top = 70.dp).size(300.dp, 80.dp).testTag("片源").focusable())
+                    }
+                }
+            }
+        }
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        fun node(name: String) = compose.onNode(hasTestTag(name) or hasContentDescription(name))
+        fun press(from: String, key: Key, to: String) {
+            node(from).requestFocus()
+            node(from).performKeyInput { pressKey(key) }
+            node(to).assertIsFocused()
+        }
+        press("片源", Key.DirectionUp, "设置")
+        press("设置", Key.DirectionUp, "设置")
+        press("片源", Key.DirectionDown, "片源")
+        press("片源", Key.DirectionLeft, "我的")
+        press("我的", Key.DirectionUp, "媒体库")
+        press("直播", Key.DirectionRight, "片源")
+    }
 
     /** 播放页：底下是功能行，面板盖在上面。走到最后一项再按「下」，原来焦点跑到被面板挡住的按钮上。 */
     @Test

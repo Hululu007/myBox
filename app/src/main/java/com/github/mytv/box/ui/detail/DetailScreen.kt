@@ -101,6 +101,11 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -210,7 +215,11 @@ fun DetailScreen(container: AppContainer, route: DetailRoute, open: (NavKey) -> 
 
     val tv = LocalIsTv.current
     val wide = widthClass() == WidthClass.Expanded
-    Box(Modifier.fillMaxSize()) {
+    // 电视：菜单键给这部片换源（设计稿 S08），不是别的页面那样切换站点
+    val menuKey = if (!tv) Modifier else Modifier.onPreviewKeyEvent { e ->
+        (e.type == KeyEventType.KeyUp && e.key == Key.Menu).also { if (it) change = true }
+    }
+    Box(Modifier.fillMaxSize().then(menuKey)) {
         val d = ui.detail
         if (tv) {
             // 电视保持原来的不透明版式（设计稿 S08 电视）。按「重试」后焦点留在这一页；详情到了由 [TvDetailContent] 自己拿焦点，所以不数卡片

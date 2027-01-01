@@ -99,6 +99,18 @@ internal fun Modifier.keepFocusInside(): Modifier = focusProperties {
     }
 }.focusGroup()
 
+/**
+ * 电视侧栏旁边的内容区：上下键先在内容里找去处，走到头就停住，不斜着跳进侧栏（「我的」第一张卡片按「上」会跑到「首页」图标上，
+ * 再按 OK 就换了页）。进侧栏只按「左」。
+ */
+internal fun Modifier.keepVerticalFocusInside(): Modifier = focusProperties {
+    onExit = {
+        when (requestedFocusDirection) {
+            FocusDirection.Up, FocusDirection.Down -> cancelFocusChange()
+        }
+    }
+}.focusGroup()
+
 private val PanelRowInset = 4.dp
 private val PanelRowShape = RoundedCornerShape(Space.Panel - PanelRowInset)
 

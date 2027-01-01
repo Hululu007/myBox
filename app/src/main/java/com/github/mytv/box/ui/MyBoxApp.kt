@@ -12,6 +12,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
@@ -144,6 +149,7 @@ import com.github.mytv.box.ui.theme.LocalReduceMotion
 import com.github.mytv.box.ui.theme.ThemedBlock
 import com.github.mytv.box.ui.vod.LocalVodSharedTransitionScope
 import com.github.mytv.box.ui.vod.SourceSwitchPanel
+import com.github.mytv.box.ui.vod.keepVerticalFocusInside
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.update.UpdateHost
 import com.github.mytv.box.update.UpdateUiState
@@ -318,10 +324,10 @@ fun MyBoxApp(container: AppContainer, startInLive: Boolean = false) {
                 ThemedBlock { TvNavigationRail(tvNavigation, currentTop, hasUpdate, nav::switchTo) { tvSourcePanel = true } }
             }
             Box(
-                Modifier.weight(1f).fillMaxHeight().onKeyEvent { e ->
+                Modifier.weight(1f).fillMaxHeight().then(if (isTv) Modifier.keepVerticalFocusInside() else Modifier).onKeyEvent { e ->
                     // 设计稿 S04：菜单键在任何页面都打开切源面板。首页 / 加载页自己处理（带测速与撤销），
                     // 播放页的菜单键归播放器控件，不在这里拦截。
-                    // 用 onKeyEvent 排在页面后面：历史、收藏、网盘里焦点所在的那一项自己有菜单时，先归它。
+                    // 用 onKeyEvent 排在页面后面：历史、收藏、网盘里焦点所在的那一项自己有菜单时，先归它；详情页的菜单键是换源。
                     val isPlayer = top is VodPlayerRoute || top is UrlPlayerRoute || top is LivePlayerRoute
                     val homeHandled = top == HomeRoute
                     if (isTv && !isPlayer && !homeHandled && e.type == KeyEventType.KeyUp && e.key == Key.Menu) {
@@ -465,17 +471,21 @@ private fun GlassNavigationBar(
  * 电视一级页面的 64dp 图标栏（设计稿 S14 v0.7）：只放五个一级入口，「我的」是独立一级入口（人像图标）。
  * 当前站点头像与「发现」入口都从侧栏拿掉了：切源在「我的」第一项、菜单键和当前页图标的长按 OK，发现从首页进入。
  * 长按只挂在当前页图标上，内容卡片与播放器的长按行为不经过这里。入口名称保留在无障碍语义里。
+ * 从内容按「左」进来时焦点停在当前页的图标上，不是几何上最近的那个：接着按 OK 不会莫名换页，长按也就在手边。
  */
 @Composable
-private fun TvNavigationRail(
+internal fun TvNavigationRail(
     items: List<TvNavItem>,
     currentTop: NavKey,
     hasUpdate: Boolean,
     onClick: (NavKey) -> Unit,
     onLongClick: () -> Unit,
 ) {
+    val current = remember { FocusRequester() }
     Column(
         Modifier.width(64.dp).fillMaxHeight()
+            .focusProperties { onEnter = { if (requestedFocusDirection == FocusDirection.Left) runCatching { current.requestFocus() } } }
+            .focusGroup()
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 6.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -491,7 +501,7 @@ private fun TvNavigationRail(
                 shape = shape,
                 color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                 contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(48.dp)
+                modifier = (if (selected) Modifier.focusRequester(current) else Modifier).size(48.dp)
                     .tvConfirmAction(selected, onClick = { onClick(t.key) }, onLongClick = onLongClick)
                     .tvFocus(shape, 1.04f),
             ) {
