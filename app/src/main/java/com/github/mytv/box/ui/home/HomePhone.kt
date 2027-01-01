@@ -1282,7 +1282,9 @@ private fun ClassPage(
     filtersOpen: Boolean,
     onFiltersToggle: () -> Unit,
 ) {
-    LaunchedEffect(cls.typeId) { vm.ensureCategory(cls.typeId) }
+    // 只看分类 id 的话，换到另一个也有这个分类的站点时不会去取，页面一直空着
+    val waiting = ui.category(cls.typeId).let { !it.loaded && !it.loading && it.error == null }
+    LaunchedEffect(ui.site?.key, cls.typeId, waiting) { if (waiting) vm.ensureCategory(cls.typeId) }
     val groups = ui.filters[cls.typeId].orEmpty()
     CategoryPane(
         state = ui.category(cls.typeId),

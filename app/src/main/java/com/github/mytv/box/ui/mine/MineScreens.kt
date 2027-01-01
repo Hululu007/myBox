@@ -98,6 +98,7 @@ import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
 import com.github.mytv.box.ui.components.StatXl
+import com.github.mytv.box.ui.components.UndoSnackbarHost
 import com.github.mytv.box.ui.components.rememberStage
 import com.github.mytv.box.ui.navigation.AddSourceRoute
 import com.github.mytv.box.ui.navigation.ConfluxRoute
@@ -146,6 +147,8 @@ import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import kotlinx.serialization.json.Json
 
 const val SOURCE_URL = "https://github.com/mytv-android/myBox"
@@ -558,6 +561,7 @@ private fun MineTv(
     a: MineActions,
     snackbar: SnackbarHostState,
 ) {
+    val listFocus = remember { FocusRequester() }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -565,9 +569,9 @@ private fun MineTv(
                 actions = { IconButton(onClick = a.settings, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Settings, "设置") } },
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { UndoSnackbarHost(snackbar, listFocus) },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding).focusRequester(listFocus), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (notices.isNotEmpty()) item { NoticeGlassCard(notices, a.noticeNever, a.noticeClose) }
             item { VodMineSection(container, a.open, top = { TvSourceEntry(info, onClick = a.switchPanel) }) }
             item {

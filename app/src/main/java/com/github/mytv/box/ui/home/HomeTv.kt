@@ -32,7 +32,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositeKeyHashCode
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -57,6 +60,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +90,7 @@ import com.github.mytv.box.ui.discover.LandscapeRow
 import com.github.mytv.box.ui.discover.PosterRow
 import com.github.mytv.box.ui.discover.RowSourceTag
 import com.github.mytv.box.ui.navigation.DetailRoute
+import com.github.mytv.box.ui.navigation.PageFocus
 import com.github.mytv.box.ui.navigation.SearchQueryRoute
 import com.github.mytv.box.ui.navigation.rememberReturned
 import com.github.mytv.box.ui.navigation.returnSpot
@@ -106,6 +111,7 @@ import com.github.mytv.box.vod.catalog.boardId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** 焦点所在条目：背景大图与左上的片名信息跟着它走。 */
@@ -134,6 +140,7 @@ internal fun TvHome(
     tags: Map<String, String>,
     onTag: (CatalogChannelDef, String) -> Unit,
     actions: CatalogActions,
+    siteFocus: SiteFocus,
 ) {
     val current = channels.firstOrNull { it.id == channelId } ?: HomeChannel.Rec
     // 焦点条目不放进组合状态：每按一下方向键都会变，读它的整页就要跟着重组。换频道、换站点时背景回到第一张
@@ -157,11 +164,16 @@ internal fun TvHome(
     val context = LocalContext.current
     // 设计稿 S03 电视：焦点停留 300 ms、背景换图后，按当前海报换主题色（真正换色还要等按键停下来，见 MyBoxTheme）
     LaunchedEffect(backdrop) { snapshotFlow { backdrop.value?.pic }.collectLatest { applyCoverSeed(container, context, it) } }
-    val firstFocus = remember { FocusRequester() }
     val rec = current == HomeChannel.Rec
     val returned = rememberReturned()
-    // 首次进入（每个站点一次）把焦点放到第一张卡片上；之后在频道行里来回切不再抢焦点，从别的页面返回时也一样
-    var firstFocusDone by remember(site.key) { mutableStateOf(!rec || returned) }
+    // 首次进入（每个站点一次）把焦点放到卡片上；之后在频道行里来回切不再抢焦点，从别的页面返回时也一样。
+    // 返回来以后再换的站点不算返回，照样要给
+    val enteredSite = remember { site.key }
+    var firstFocusDone by remember(site.key) {
+        mutableStateOf(if (site.key == enteredSite) !rec || returned else !rec && !siteFocus.knows(site.key))
+    }
+    DisposableEffect(site.key) { onDispose { siteFocus.leave(site.key) } }
+    val view = LocalView.current
     val cardsFocused = remember { booleanArrayOf(false) }
     val continueList = remember(ui.history, ui.ready, ui.hidden) { ui.history.continueWatching(vm::hasSite, ui.hidden) }
     // 只有背景大图和大字信息读它（[TvHeroBackground]、[TvHeroInfo]）：每次焦点停稳都会变，在这里读的话整页都要跟着重组
@@ -186,18 +198,18 @@ internal fun TvHome(
             // 推荐：焦点条目的大字信息在最上面，频道行在它下面。频道行只能有这一处：分支里各写一份的话，
             // 从推荐切到别的频道时整行重建，焦点跟着丢到侧边导航上
             if (rec) TvHeroInfo(shown, Modifier.height(176.dp))
-            ThemedBlock { TvChannelRow(channels, current.id, onSelect = onChannel, onManage = { actions.onManage(0) }) }
+            ThemedBlock { TvChannelRow(channels, current.id, Modifier.focusRequester(siteFocus.channels), onSelect = onChannel, onManage = { actions.onManage(0) }) }
             OfflineBanner(ui.offline)
             when (current) {
                 HomeChannel.Rec -> TvRecContent(
                     ui, vm, site, open, openPanel, discover, continueList,
                     listState = listStates.getOrPut("${site.key}|rec") { LazyListState() },
-                    firstFocus = firstFocus,
+                    firstFocus = siteFocus.firstCard,
                     tags = tags,
                     onTag = onTag,
                     actions = actions,
                     onFocusItem = { focused.value = it },
-                    modifier = Modifier.onFocusChanged { cardsFocused[0] = it.hasFocus },
+                    modifier = Modifier.focusRequester(siteFocus.cards).onFocusChanged { cardsFocused[0] = it.hasFocus },
                 )
                 is HomeChannel.SiteClass -> TvClassPane(
                     ui, vm, site, current.cls, open, openPanel, gridStates, filtersOpen,
@@ -205,16 +217,49 @@ internal fun TvHome(
                 )
             }
         }
-        if (rec) {
-            LaunchedEffect(ui.homeLoaded, continueList.isNotEmpty()) {
-                if (!firstFocusDone && (ui.homeLoaded || continueList.isNotEmpty())) {
-                    delay(150)
-                    // 用户已经自己走到某张卡片上了，不抢
-                    if (cardsFocused[0] || runCatching { firstFocus.requestFocus() }.isSuccess) firstFocusDone = true
-                }
-            }
+        // 站点也要算进来：加载得快时 homeLoaded 来不及变成 false，只看它的话换了站点不会重新给焦点
+        val hasCards = continueList.isNotEmpty() || ui.homeItems.isNotEmpty()
+        LaunchedEffect(site.key, ui.homeLoaded, hasCards) {
+            if (firstFocusDone || !ui.homeLoaded && !hasCards) return@LaunchedEffect
+            delay(150)
+            while (view.isInTouchMode) delay(100)
+            val undo = siteFocus.undoHeld.value
+            if (undo) snapshotFlow { siteFocus.undoHeld.value }.first { !it }
+            // 用户已经自己走到某张卡片上了，不抢。「撤销」放手时也已经落好了。
+            // 换回来过的站点例外：两个站点有同一张卡片（继续观看）时焦点会留在它上面，而列表已经滚回原来的位置，卡片在屏幕外
+            val settled = cardsFocused[0] && (undo || !siteFocus.knows(site.key))
+            if (settled || siteFocus.enter(site.key) || !rec) firstFocusDone = true
         }
     }
+}
+
+/**
+ * 电视首页换站点前后的焦点。每个站点最后停在哪张卡片都记着，换回去（包括「撤销」）时还给它；
+ * 没去过的站点落到第一张卡片，没有第一张卡片（只有榜单）就落到卡片区里的第一项。
+ */
+@Stable
+internal class SiteFocus(private val page: PageFocus?) {
+    val firstCard = FocusRequester()
+    val cards = FocusRequester()
+    val channels = FocusRequester()
+
+    /** 「已切换到… 撤销」正拿着焦点。 */
+    val undoHeld = mutableStateOf(false)
+    private val left = mutableMapOf<String, CompositeKeyHashCode>()
+
+    fun knows(site: String): Boolean = site in left
+
+    fun leave(site: String) {
+        if (!undoHeld.value) page?.last?.let { left[site] = it }
+    }
+
+    fun enter(site: String): Boolean =
+        left[site]?.let { page?.giveBack(it) } == true ||
+            listOf(firstCard, cards).any { runCatching { it.requestFocus() }.getOrDefault(false) }
+
+    /** 「撤销」放手：卡片还没加载出来，就先停在频道行的当前频道上。按「上」进频道行才会落在当前频道（见 [TvChannelRow]）。 */
+    fun release(site: String): Boolean =
+        enter(site) || runCatching { channels.requestFocus(FocusDirection.Up) }.getOrDefault(false)
 }
 
 /** 推荐频道的背景：焦点条目的大图；没有 Hero、也没有壁纸时（或用户在设置里关掉壁纸）是封面取色的渐变，不铺纯表面色（设计稿 S05）。 */
@@ -299,12 +344,13 @@ private fun TvFocus.heroTexts(type: Typography, add: (String?, TextStyle) -> Uni
 private fun TvChannelRow(
     channels: List<HomeChannel>,
     selected: String,
+    modifier: Modifier,
     onSelect: (String) -> Unit,
     onManage: () -> Unit,
 ) {
     val current = remember { FocusRequester() }
     LazyRow(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        modifier.fillMaxWidth().padding(vertical = 4.dp)
             .focusProperties {
                 onEnter = {
                     val vertical = requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down
@@ -523,7 +569,9 @@ private fun TvClassPane(
     filtersOpen: Boolean,
     onFiltersToggle: () -> Unit,
 ) {
-    LaunchedEffect(cls.typeId) { vm.ensureCategory(cls.typeId) }
+    // 只看分类 id 的话，换到另一个也有这个分类的站点时不会去取，页面一直空着
+    val waiting = ui.category(cls.typeId).let { !it.loaded && !it.loading && it.error == null }
+    LaunchedEffect(site.key, cls.typeId, waiting) { if (waiting) vm.ensureCategory(cls.typeId) }
     val groups = ui.filters[cls.typeId].orEmpty()
     CategoryPane(
         state = ui.category(cls.typeId),

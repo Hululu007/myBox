@@ -10,10 +10,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -40,31 +39,44 @@ fun SnackbarHostState.makeWay(tv: Boolean) {
 }
 
 /**
- * 列表页的提示条，里面有「撤销」时用它代替 [SnackbarHost]。手机上就是原来的那条。
- *
- * 电视上方向键在列表里一行行走，几秒内走不到浮在列表上面的按钮，所以提示一出来焦点就落在「撤销」上；
- * 按方向键，或者等它自己消失，焦点回到列表里原来停的那一处。[list] 挂在列表上（`focusRequester`），用来记住那一处。
+ * 列表页的提示条，里面有「撤销」时用它代替 [SnackbarHost]。[list] 挂在列表上（`focusRequester`），
+ * 电视上按完「撤销」焦点回到列表里原来停的那一处。
  */
 @Composable
-fun UndoSnackbarHost(state: SnackbarHostState, list: FocusRequester) {
+fun UndoSnackbarHost(state: SnackbarHostState, list: FocusRequester) =
+    UndoSnackbarHost(state, save = { list.saveFocusedChild() }, restore = { list.restoreFocusedChild() })
+
+/**
+ * 手机上就是 [SnackbarHost]。电视上方向键在内容里走，几秒内走不到浮在上面的按钮，所以提示一出来焦点就落在「撤销」上；
+ * 按方向键，或者等它自己消失，焦点交回去：[save] 记住原来停的那一处，[restore] 还给它，还不了的返回 false，落到提示上方最近的一处。
+ *
+ * [held]：「撤销」是不是正拿着焦点。页面自己也会给焦点的（首页加载完落到第一张卡片），看它让一让。
+ */
+@Composable
+fun UndoSnackbarHost(
+    state: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    held: MutableState<Boolean> = remember { mutableStateOf(false) },
+    save: () -> Unit = {},
+    restore: () -> Boolean,
+) {
     if (!LocalIsTv.current) {
-        SnackbarHost(state)
+        SnackbarHost(state, modifier)
         return
     }
     val manager = LocalFocusManager.current
-    var focused by remember { mutableStateOf(false) }
     fun giveBack() {
-        if (focused && !runCatching { list.restoreFocusedChild() }.getOrDefault(false)) manager.moveFocus(FocusDirection.Up)
+        if (held.value && !runCatching(restore).getOrDefault(false)) manager.moveFocus(FocusDirection.Up)
     }
     // 到时间了：趁按钮还在淡出，先把焦点交回去，不然会掉到页面开头
     val current = state.currentSnackbarData
     LaunchedEffect(current) { if (current == null) giveBack() }
-    SnackbarHost(state) { data ->
+    SnackbarHost(state, modifier) { data ->
         val undo = remember { FocusRequester() }
         val label = data.visuals.actionLabel
         LaunchedEffect(Unit) {
             if (label == null) return@LaunchedEffect
-            runCatching { list.saveFocusedChild() }
+            runCatching(save)
             runCatching { undo.requestFocus() }
         }
         Snackbar(
@@ -73,7 +85,7 @@ fun UndoSnackbarHost(state: SnackbarHostState, list: FocusRequester) {
                 {
                     TextButton(
                         onClick = { giveBack(); data.performAction() },
-                        modifier = Modifier.focusRequester(undo).onFocusChanged { s -> focused = s.isFocused }
+                        modifier = Modifier.focusRequester(undo).onFocusChanged { s -> held.value = s.isFocused }
                             .onPreviewKeyEvent { e ->
                                 if (e.key !in Arrows) return@onPreviewKeyEvent false
                                 if (e.type == KeyEventType.KeyDown) giveBack()

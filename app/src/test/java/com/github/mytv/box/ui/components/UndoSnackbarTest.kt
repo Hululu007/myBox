@@ -12,6 +12,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import com.github.mytv.box.ui.player.Pill
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -136,6 +138,61 @@ class UndoSnackbarTest {
         compose.onNodeWithText("▲").assertDoesNotExist()
         compose.onNodeWithText("撤销").assertHasClickAction().performClick()
         assertEquals(1, undone)
+    }
+
+    /** 首页：页面自己会给焦点，看 held 让开；放手时按页面说的落，页面说不出来就落到提示上方最近的一处。 */
+    @Test
+    fun pageDecidesWhereFocusGoes() {
+        val held = mutableStateOf(false)
+        val target = FocusRequester()
+        var attached by mutableStateOf(false)
+        lateinit var input: InputModeManager
+        compose.setContent {
+            input = LocalInputModeManager.current
+            scope = rememberCoroutineScope()
+            CompositionLocalProvider(LocalIsTv provides true) {
+                Box(Modifier.fillMaxSize()) {
+                    TextButton({}) { Text("频道") }
+                    if (attached) TextButton({}, Modifier.align(Alignment.TopEnd).focusRequester(target)) { Text("卡片") }
+                    UndoSnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter), held, restore = { target.requestFocus() })
+                }
+            }
+        }
+        compose.runOnIdle { input.requestInputMode(InputMode.Keyboard); remove("甲", tv = true) }
+        compose.waitForIdle()
+        assertEquals(true, held.value)
+        press(Key.DirectionDown)
+        assertEquals(false, held.value)
+        compose.onNodeWithText("频道").assertIsFocused()
+
+        attached = true
+        compose.runOnIdle { remove("乙", tv = true) }
+        compose.waitForIdle()
+        press(Key.DirectionRight)
+        compose.onNodeWithText("卡片").assertIsFocused()
+    }
+
+    /** 目标晚一点才出现：请求不抛异常、只返回 false，也要接着试。 */
+    @Test
+    fun focusWaitsForALateTarget() {
+        var attached by mutableStateOf(false)
+        lateinit var input: InputModeManager
+        compose.setContent {
+            input = LocalInputModeManager.current
+            val target = remember { FocusRequester() }
+            CompositionLocalProvider(LocalIsTv provides true) {
+                Box {
+                    TextButton({}) { Text("返回") }
+                    if (attached) TextButton({}, Modifier.focusRequester(target)) { Text("重试") }
+                }
+                RequestTvFocus(target)
+                LaunchedEffect(Unit) { delay(150); attached = true }
+            }
+            LaunchedEffect(Unit) { input.requestInputMode(InputMode.Keyboard) }
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        compose.onNodeWithText("重试").assertIsFocused()
     }
 
     private fun remove(name: String, tv: Boolean) {

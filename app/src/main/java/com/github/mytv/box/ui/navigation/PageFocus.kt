@@ -58,6 +58,9 @@ internal class PageFocus(left: List<CompositeKeyHashCode> = emptyList(), private
     /** 页面所在的窗口。对话框、下拉菜单在自己的窗口里，关掉就没了，里面的按钮不记。 */
     private var view: View? = null
 
+    /** 最近一次停在哪。页面自己换内容（首页换站点）前记下来，换回来时用 [giveBack] 还给它。 */
+    val last: CompositeKeyHashCode? get() = trail.firstOrNull()
+
     /** 这一页是返回来的，焦点还没有着落。 */
     var returning by mutableStateOf(left.isNotEmpty())
         private set
@@ -74,7 +77,7 @@ internal class PageFocus(left: List<CompositeKeyHashCode> = emptyList(), private
     }
 
     fun appeared(node: ReturnSpotNode) {
-        if (returning) spots += node
+        spots += node
     }
 
     fun gone(node: ReturnSpotNode) {
@@ -110,9 +113,11 @@ internal class PageFocus(left: List<CompositeKeyHashCode> = emptyList(), private
             // 记得的几处都没了：落到页面里的第一项，总比侧栏近
             if (returning && !trail.any(::give)) spots.any(::give)
             returning = false
-            spots.clear()
         }
     }
+
+    /** 把焦点还给 [last] 记下的那一处；它不在页面上时返回 false。 */
+    fun giveBack(spot: CompositeKeyHashCode): Boolean = give(spot)
 
     private fun give(spot: CompositeKeyHashCode): Boolean = spots.any { it.spot == spot && give(it) }
 

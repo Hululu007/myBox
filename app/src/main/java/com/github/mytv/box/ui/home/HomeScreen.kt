@@ -1,6 +1,8 @@
 package com.github.mytv.box.ui.home
 
 import com.github.mytv.box.ui.components.LocalBottomBarInset
+import com.github.mytv.box.ui.components.UndoSnackbarHost
+import com.github.mytv.box.ui.components.makeWay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -31,7 +33,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -94,6 +95,7 @@ import com.github.mytv.box.ui.navigation.HistoryRoute
 import com.github.mytv.box.ui.navigation.LibraryRoute
 import com.github.mytv.box.ui.navigation.LiveRoute
 import com.github.mytv.box.ui.navigation.LocalDataRoute
+import com.github.mytv.box.ui.navigation.LocalPageFocus
 import com.github.mytv.box.ui.navigation.SearchQueryRoute
 import com.github.mytv.box.ui.navigation.SourcesRoute
 import com.github.mytv.box.ui.navigation.VodPlayerRoute
@@ -322,15 +324,18 @@ private fun HomeReady(
     }
 
     LaunchedEffect(vm) {
-        vm.events.collect { e ->
+        suspend fun show(e: HomeEvent) {
             when (e) {
                 is HomeEvent.Message -> snackbar.showSnackbar(e.text, withDismissAction = true)
                 is HomeEvent.SiteSwitched -> {
+                    snackbar.makeWay(tv)
                     val r = snackbar.showSnackbar("已切换到「${e.name}」", actionLabel = "撤销", duration = SnackbarDuration.Short)
                     if (r == SnackbarResult.ActionPerformed) vm.selectSite(e.previousKey, announce = false)
                 }
             }
         }
+        // 电视：「撤销」会拿焦点，连着换站点（频道 ±）时后一条要马上顶掉前一条，不能等前一条放完
+        vm.events.collect { e -> if (tv) launch { show(e) } else show(e) }
     }
     // 配置里有爬虫站点而存储权限没给全：提示一次。网盘登录信息、本机 jar / py 都在共享存储里，没有权限只会表现成
     // 「没有选集」「加载失败」，用户很难想到是权限
@@ -349,6 +354,8 @@ private fun HomeReady(
         }
     }
     val site = ui.site
+    val page = LocalPageFocus.current
+    val siteFocus = remember(page) { SiteFocus(page) }
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyUp) return@onPreviewKeyEvent false
@@ -375,7 +382,7 @@ private fun HomeReady(
             TvHome(
                 container, ui, vm, site, open, openPanel, discover,
                 channels = channels, channelId = channelId, onChannel = { channelId = it },
-                tags = tags, onTag = onTag, actions = actions,
+                tags = tags, onTag = onTag, actions = actions, siteFocus = siteFocus,
             )
         } else {
             PhoneHome(
@@ -384,7 +391,10 @@ private fun HomeReady(
                 tags = tags, onTag = onTag, onRefreshRec = refreshRec, actions = actions,
             )
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp + LocalBottomBarInset.current))
+        UndoSnackbarHost(
+            snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp + LocalBottomBarInset.current),
+            held = siteFocus.undoHeld, restore = { site != null && siteFocus.release(site.key) },
+        )
     }
 
     detail?.let { item ->

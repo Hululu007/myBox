@@ -287,7 +287,7 @@ private fun TvCrashDialog(container: AppContainer, report: CrashReport, onDismis
     LaunchedEffect(Unit) {
         // 对话框窗口挂上去要一点时间，焦点请求失败就再试几次
         repeat(10) {
-            if (runCatching { first.requestFocus() }.isSuccess) return@LaunchedEffect
+            if (runCatching { first.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             delay(50)
         }
     }

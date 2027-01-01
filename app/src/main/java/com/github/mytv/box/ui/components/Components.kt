@@ -189,7 +189,8 @@ fun RequestTvFocus(requester: FocusRequester, key: Any? = Unit) {
         if (!tv) return@LaunchedEffect
         while (view.isInTouchMode) delay(100)
         repeat(10) {
-            if (runCatching { requester.requestFocus() }.isSuccess) return@LaunchedEffect
+            // 目标还没挂上时不抛异常，只返回 false
+            if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             delay(50)
         }
     }

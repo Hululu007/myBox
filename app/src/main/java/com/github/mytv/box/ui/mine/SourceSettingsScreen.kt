@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +44,7 @@ import com.github.mytv.box.ui.components.GlassIconButton
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
+import com.github.mytv.box.ui.components.UndoSnackbarHost
 import com.github.mytv.box.ui.navigation.AddSourceRoute
 import com.github.mytv.box.ui.navigation.SourcesRoute
 import com.github.mytv.box.ui.scan.QrScanRoute
@@ -55,6 +55,8 @@ import com.github.mytv.box.ui.vod.latencyText
 import com.github.mytv.box.ui.vod.linesSummary
 import com.github.mytv.box.ui.vod.orderLines
 import com.github.mytv.box.ui.vod.speedTestSites
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import kotlinx.coroutines.launch
 
 /**
@@ -69,6 +71,7 @@ fun SourceSettingsScreen(container: AppContainer, open: (NavKey) -> Unit, switch
     val userLives by container.userLives.lives.collectAsStateWithLifecycle(emptyList())
     val pushedLives by container.liveApi.lives.collectAsStateWithLifecycle(null)
     val snackbar = remember { SnackbarHostState() }
+    val listFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     /** null = 面板关着；false = 点播页签；true = 直播页签。 */
     var panel by remember { mutableStateOf<Boolean?>(null) }
@@ -107,10 +110,10 @@ fun SourceSettingsScreen(container: AppContainer, open: (NavKey) -> Unit, switch
             Spacer(Modifier.width(8.dp))
             GlassIconButton(Icons.Rounded.QrCodeScanner, "扫码添加", onClick = { open(QrScanRoute) }, modifier = Modifier.padding(end = 12.dp))
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { UndoSnackbarHost(snackbar, listFocus) },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize(),
+            Modifier.fillMaxSize().focusRequester(listFocus),
             contentPadding = PaddingValues(
                 start = 16.dp, end = 16.dp,
                 top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + Space.Section + 8.dp,

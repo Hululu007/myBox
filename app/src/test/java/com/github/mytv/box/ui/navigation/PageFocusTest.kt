@@ -47,6 +47,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.rowFocus
 import com.github.mytv.box.ui.vod.tvFocus
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +75,7 @@ class PageFocusTest {
     private var dialog by mutableStateOf(false)
     private var tv = true
     private var selfFocus = false
+    private var page: PageFocus? = null
 
     /** 滚到下面的一行：列表按原来的位置重建，焦点还在那一行。 */
     @Test
@@ -217,6 +220,24 @@ class PageFocusTest {
         compose.onNodeWithTag("row 3").assertIsNotFocused()
     }
 
+    /** 页面没离开，只是换了内容（首页换站点）：换回来时能还给记下的那一处；那一处没了就说没有，由页面另找地方。 */
+    @Test
+    fun givesBackAfterContentIsSwapped() {
+        setApp()
+        focus("row 3")
+        val spot = page!!.last!!
+        loaded = false
+        settle()
+        compose.runOnIdle { assertFalse(page!!.giveBack(spot)) }
+        loaded = true
+        settle()
+        compose.runOnIdle { assertTrue(page!!.giveBack(spot)) }
+        compose.onNodeWithTag("row 3").assertIsFocused()
+        rows.remove("row 3")
+        settle()
+        compose.runOnIdle { assertFalse(page!!.giveBack(spot)) }
+    }
+
     private fun focus(tag: String) {
         compose.onNodeWithTag(tag).requestFocus()
         compose.onNodeWithTag(tag).assertIsFocused()
@@ -282,6 +303,7 @@ class PageFocusTest {
     private fun TopPage() {
         val first = remember { FocusRequester() }
         val returned = rememberReturned()
+        page = LocalPageFocus.current
         LaunchedEffect(Unit) { if (selfFocus && !returned) first.requestFocus() }
         Column {
             Row {
