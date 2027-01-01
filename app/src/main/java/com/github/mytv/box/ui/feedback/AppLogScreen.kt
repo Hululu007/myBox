@@ -73,7 +73,8 @@ fun AppLogScreen(container: AppContainer, back: () -> Unit) {
     val listState = rememberLazyListState()
     ScrollToEndOnce(listState, lines.size)
     val first = remember { FocusRequester() }
-    LaunchedEffect(tv) { if (tv) runCatching { first.requestFocus() } }
+    // 在这一页打开运行日志，那个按钮就没了，焦点落到「刷新」
+    LaunchedEffect(tv, settings.internalLog) { if (tv) runCatching { first.requestFocus() } }
 
     val enableLog: () -> Unit = { scope.launch { container.settings.setInternalLog(true) } }
 
@@ -122,7 +123,12 @@ fun AppLogScreen(container: AppContainer, back: () -> Unit) {
                     },
                     enabled = lines.isNotEmpty(),
                 )
-                GlassAction(Icons.Rounded.DeleteSweep, "清空", onClick = { AppLog.clear(); refresh++ }, enabled = lines.isNotEmpty())
+                GlassAction(Icons.Rounded.DeleteSweep, "清空", onClick = {
+                    // 清空以后它自己变灰，焦点先挪到「刷新」
+                    if (tv) runCatching { first.requestFocus() }
+                    AppLog.clear()
+                    refresh++
+                }, enabled = lines.isNotEmpty())
             }
             if (lines.isEmpty()) {
                 MessageBox(Icons.Rounded.Notes, "还没有日志", "播放、加载配置、出错时会记在这里。", Modifier.weight(1f))

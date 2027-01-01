@@ -67,6 +67,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -1449,8 +1450,10 @@ internal fun DiscoverEditorContent(ui: DiscoverUiState, vm: DiscoverViewModel) {
             HorizontalDivider(Modifier.padding(vertical = 10.dp))
             Text("内容区", style = MaterialTheme.typography.titleSmall)
             val layout = ui.prefs.layout.normalized()
+            // 调整顺序后焦点跟着这一项走，不留在原来的位置上
             layout.order.forEachIndexed { index, id ->
                 val def = DiscoverSections.of(id) ?: return@forEachIndexed
+                key(id) {
                 val section = ui.snapshot?.section(id)
                 val unavailable = section != null && section.error != null && !section.hasContent
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -1499,6 +1502,7 @@ internal fun DiscoverEditorContent(ui: DiscoverUiState, vm: DiscoverViewModel) {
                         }
                     }
                     Switch(checked = layout.isVisible(id), onCheckedChange = { vm.setSectionVisible(id, it) }, modifier = Modifier.tvFocus(RoundedCornerShape(50)))
+                }
                 }
             }
     }

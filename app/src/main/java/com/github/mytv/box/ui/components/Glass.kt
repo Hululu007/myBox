@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import com.github.mytv.box.ui.navigation.WindowFocus
 import com.github.mytv.box.ui.theme.blurSource
 import com.github.mytv.box.ui.theme.glassSegment
 import com.github.mytv.box.ui.theme.AmbientBackdrop
@@ -435,7 +436,7 @@ fun GlassAlertDialog(
         dismissButton = dismissButton,
         icon = icon,
         title = title,
-        text = text,
+        text = text?.let { { WindowFocus(it) } },
         shape = if (tv) AlertDialogDefaults.shape else GlassDialogShape,
         containerColor = glassDialogColor(),
         properties = properties,
@@ -486,7 +487,7 @@ fun GlassBottomSheet(
         dragHandle = if (tv) null else ({ BottomSheetDefaults.DragHandle() }),
         content = {
             if (tv) Spacer(Modifier.height(24.dp))
-            content()
+            WindowFocus { content() }
         },
     )
 }

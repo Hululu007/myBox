@@ -60,6 +60,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +127,7 @@ import com.github.mytv.box.ui.vod.Tone
 import com.github.mytv.box.ui.vod.latencyText
 import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.panelRowFocus
+import com.github.mytv.box.ui.vod.rememberLoadFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.vod.SiteEntry
 import com.github.mytv.box.vod.SiteSort
@@ -191,24 +193,28 @@ fun ConfigDetailBody(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var jarVersion by remember { mutableIntStateOf(0) }
 
+    val loading = ready == null && state is ConfigState.Loading
+    val follow = rememberLoadFocus(route.url, busy = loading, failed = ready == null && !loading, count = if (ready != null) 1 else 0)
     if (ready == null) {
         Box(modifier) {
-            if (state is ConfigState.Loading) {
+            if (loading) {
+                follow.Holder()
                 ListSkeleton()
             } else {
                 EmptyState(
                     Icons.Rounded.Extension, "这个仓库还没在用",
                     "站点、解析和直播要加载后才能管理。切换到这个仓库后再来看。",
                     tone = Tone.Tertiary, shape = MaterialShapes.Cookie9Sided,
-                    primary = "使用这个仓库" to { sub?.let { container.sources.select(it) } },
+                    primary = "使用这个仓库" to { sub?.let { follow.start(); container.sources.select(it) } },
                     secondary = "查看原始配置" to { open(RawConfigRoute(route.url, route.name)) },
+                    primaryModifier = Modifier.focusRequester(follow.button),
                 )
             }
         }
         return
     }
     val config = ready.config
-    Column(modifier) {
+    Column(modifier.focusRequester(follow.card)) {
         // 设计稿 S05：多仓订阅的线路就地切换，失败按顺序回退
         if (ready.lines.size > 1 && sub != null) {
             Row(
@@ -223,7 +229,10 @@ fun ConfigDetailBody(
                     ExactFocusSize {
                         FilterChip(
                             selected = line.url == ready.url,
-                            onClick = { scope.launch { container.sources.selectLine(sub, line) } },
+                            onClick = {
+                                if (line.url != ready.url) follow.start()
+                                scope.launch { container.sources.selectLine(sub, line) }
+                            },
                             label = {
                                 Text(line.name + (h?.let { " ${latencyText(it.latencyMs, failed)}" } ?: ""))
                             },

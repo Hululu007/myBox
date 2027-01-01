@@ -181,9 +181,11 @@ internal fun ChannelManagerSheet(
                 } else {
                     Box(Modifier.padding(horizontal = 24.dp)) { DiscoverEditorContent(discover, dvm) }
                 }
+                // 下面一排按钮的间距在电视上算在滚动区里，最后一行放大的焦点框才不会被裁掉
+                if (tv) Spacer(Modifier.height(12.dp))
             }
             Row(
-                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp),
+                Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = if (tv) 2.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TextButton(onClick = { if (tab == 0) onReset() else dvm.resetLayout() }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("恢复默认") }

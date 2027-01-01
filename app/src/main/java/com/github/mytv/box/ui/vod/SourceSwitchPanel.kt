@@ -92,6 +92,7 @@ import com.github.mytv.box.ui.live.LiveSourceItem
 import com.github.mytv.box.ui.live.liveUrlLabel
 import com.github.mytv.box.ui.mine.GlassChip
 import com.github.mytv.box.ui.mine.GlassSearchField
+import com.github.mytv.box.ui.navigation.WindowFocus
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.SectionTitleStyle
 import com.github.mytv.box.ui.theme.sheetGlassColor
@@ -188,7 +189,7 @@ fun SourceSwitchPanel(
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             // 电视背景压暗到 35%（不模糊）；平板展开用浅一些的遮罩，面板是厚玻璃（设计稿 S04 三栏）
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (tv) .65f else .36f))) {
-                WidePanel(model, actions, tv, onDismiss, liveTab, { liveTab = it }, lives, currentLive, onLive != null)
+                WindowFocus { WidePanel(model, actions, tv, onDismiss, liveTab, { liveTab = it }, lives, currentLive, onLive != null) }
             }
         }
     } else {
@@ -615,7 +616,8 @@ private fun WidePanel(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(SiteFilter.All) }
-    var focused by remember { mutableStateOf(m.entries.firstOrNull { it.key == m.currentSite }) }
+    // 只记 key：换了仓库、隐藏了站点以后，右栏不再停在已经不在列表里的那个站点上
+    var focused by remember { mutableStateOf(m.currentSite) }
     val filtered = m.entries.filter { filter.matches(it) && matchesQuery(it, query) }
     Surface(
         color = if (tv) MaterialTheme.colorScheme.surfaceContainerLow else sheetGlassColor(),
@@ -693,7 +695,7 @@ private fun WidePanel(
                 Spacer(Modifier.height(8.dp))
                 FilterChips(m.entries, filter) { filter = it }
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
-                    items(filtered, key = { it.key }) { e -> SiteRow(e, e.key == m.currentSite, e.key in m.testing, a, onFocus = { focused = it }) }
+                    items(filtered, key = { it.key }) { e -> SiteRow(e, e.key == m.currentSite, e.key in m.testing, a, onFocus = { focused = it.key }) }
                 }
                 if (tv) {
                     com.github.mytv.box.ui.home.KeyHintRow(Modifier.padding(top = 8.dp)) {
@@ -706,7 +708,7 @@ private fun WidePanel(
             Spacer(Modifier.width(16.dp))
             // 右栏：焦点站点详情
             Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-                val e = focused ?: m.entries.firstOrNull()
+                val e = m.entries.run { firstOrNull { it.key == focused } ?: firstOrNull { it.key == m.currentSite } ?: firstOrNull() }
                 if (e != null) SiteDetail(e, e.key == m.currentSite, a)
                 Spacer(Modifier.height(16.dp))
                 if (!tv) TextButton(onClick = onDismiss) { Text("关闭") }
