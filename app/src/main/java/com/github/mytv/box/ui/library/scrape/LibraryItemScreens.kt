@@ -133,6 +133,7 @@ import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassIconButton
 import com.github.mytv.box.ui.components.MessageBox
 import com.github.mytv.box.ui.components.PageAction
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.library.LibraryInfoRoute
 import com.github.mytv.box.ui.library.LibraryItemRoute
 import com.github.mytv.box.ui.library.LibraryMatchRoute
@@ -911,6 +912,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
     }
 
     fun act(block: suspend () -> Unit) {
+        if (busy) return
         busy = true
         error = null
         scope.launch {
@@ -975,7 +977,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = phoneDp(14.dp))) {
                         LibTextField(query, { query = it }, singleLine = true, label = { Text("片名") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, modifier = Modifier.weight(1f))
                         LibTextField(year, { year = it.filter(Char::isDigit).take(4) }, singleLine = true, label = { Text("年份") }, modifier = Modifier.width(96.dp), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number))
-                        FilledTonalButton(onClick = ::search, enabled = !searching && query.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { if (searching) LoadingIndicator(Modifier.size(20.dp)) else Text("搜索") }
+                        FilledTonalButton(onClick = { if (!searching) search() }, enabled = notBusy(searching) && query.isNotBlank(), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { if (searching) LoadingIndicator(Modifier.size(20.dp)) else Text("搜索") }
                     }
                 }
                 item { SectionTitle("候选") }
@@ -1028,7 +1030,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
             }
             error?.let { e -> item { Text(e, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 8.dp)) } }
             item {
-                val canConfirm = !busy && (if (hasTmdb == true) chosen != null else query.isNotBlank())
+                val canConfirm = notBusy(busy) && (if (hasTmdb == true) chosen != null else query.isNotBlank())
                 val confirm: () -> Unit = {
                     if (hasTmdb == true) chosen?.let { c -> act { repo.resolve(u, c, if (remember) (parsed?.title ?: u.parsedTitle) else null) } }
                     else act { repo.resolveManually(u, query, year.toIntOrNull(), asShow) }
@@ -1043,7 +1045,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                         }
                     }
                     if (!u.id.startsWith(LibraryRepository.FIX_PREFIX)) {
-                        TextButton(onClick = { act { repo.ignore(u) } }, enabled = !busy, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                        TextButton(onClick = { act { repo.ignore(u) } }, enabled = notBusy(busy), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.VisibilityOff, null)
                             Spacer(Modifier.width(4.dp))
                             Text("不是影片，忽略")

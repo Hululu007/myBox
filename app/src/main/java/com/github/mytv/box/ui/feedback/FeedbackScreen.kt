@@ -68,6 +68,7 @@ import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.navigation.CrashReportRoute
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
@@ -152,6 +153,7 @@ fun FeedbackScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> 
     }
 
     fun export() {
+        if (busy != null) return
         try {
             exporter.launch(DiagnosticBundle.fileName())
         } catch (_: ActivityNotFoundException) {
@@ -160,6 +162,7 @@ fun FeedbackScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> 
     }
 
     fun share() {
+        if (busy != null) return
         scope.launch {
             busy = "正在打包…"
             val ok = try {
@@ -244,11 +247,11 @@ fun FeedbackScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> 
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilledTonalButton(
-                    onClick = ::export, enabled = busy == null && effective.isNotEmpty(),
+                    onClick = ::export, enabled = notBusy(busy != null) && effective.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(48.dp).tvFocus(RoundedCornerShape(50)),
                 ) { Icon(Icons.Rounded.Archive, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("导出 zip") }
                 FilledTonalButton(
-                    onClick = ::share, enabled = busy == null && effective.isNotEmpty(),
+                    onClick = ::share, enabled = notBusy(busy != null) && effective.isNotEmpty(),
                     modifier = Modifier.weight(1f).height(48.dp).tvFocus(RoundedCornerShape(50)),
                 ) { Icon(Icons.Rounded.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("分享") }
             }

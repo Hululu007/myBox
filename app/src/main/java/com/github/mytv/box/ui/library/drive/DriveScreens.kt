@@ -46,18 +46,18 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.NetworkCheck
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 
@@ -109,6 +109,8 @@ import com.github.mytv.box.media.MediaException
 import com.github.mytv.box.media.smb.SmbLocation
 import com.github.mytv.box.media.smb.SmbServerInfo
 import com.github.mytv.box.media.smb.SmbShare
+import com.github.mytv.box.ui.components.RequestTvFocus
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.library.DriveAddSmbRoute
 import com.github.mytv.box.ui.library.DriveBrowseRoute
 import com.github.mytv.box.ui.library.DriveFormRoute
@@ -116,7 +118,6 @@ import com.github.mytv.box.ui.library.DriveSmbLoginRoute
 import com.github.mytv.box.ui.library.common.EmptyHint
 import com.github.mytv.box.ui.library.common.Fmt
 import com.github.mytv.box.ui.components.GlassAlertDialog
-import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.library.common.FocusListRow
 import com.github.mytv.box.ui.library.common.GlassSegmented
@@ -124,6 +125,7 @@ import com.github.mytv.box.ui.library.common.LibGroupItem
 import com.github.mytv.box.ui.library.common.LibTextField
 import com.github.mytv.box.ui.library.common.LibraryPage
 import com.github.mytv.box.ui.library.common.ListIcon
+import com.github.mytv.box.ui.library.common.SearchAgain
 import com.github.mytv.box.ui.library.common.SectionTitle
 import com.github.mytv.box.ui.library.common.horizontalGutter
 import com.github.mytv.box.ui.library.common.pageInset
@@ -478,8 +480,7 @@ fun DriveAddSmbScreen(container: AppContainer, nav: Navigator) {
     }
 
     LibraryPage("添加 SMB 共享", nav::back, actions = {
-        if (searching) CircularWavyProgressIndicator(Modifier.padding(end = 16.dp).size(24.dp))
-        else PageAction(Icons.Rounded.Refresh, "重新查找", onClick = { round++ })
+        SearchAgain(searching) { round++ }
     }) { padding ->
         val gutter = horizontalGutter()
         val side = phoneDp(8.dp)
@@ -762,7 +763,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                         }
                     }
                     if (result == null) {
-                        Button(onClick = ::connect, enabled = !busy && (guest || username.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
+                        Button(onClick = ::connect, enabled = notBusy(busy) && (guest || username.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
                             if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("登录并列出共享")
                         }
                     }
@@ -775,8 +776,12 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                 itemsIndexed(visible, key = { _, s -> s.name }) { i, share ->
                     val checked = share.name in selected
                     LibGroupItem(i, visible.size) {
+                        // 「登录并列出共享」没了，焦点接到它列出来的第一个共享
+                        val first = remember { FocusRequester() }
+                        if (i == 0) RequestTvFocus(first, result)
                         FocusListRow(
                             title = share.name,
+                            modifier = Modifier.focusRequester(first),
                             subtitle = listOfNotNull(share.remark.ifBlank { null }, share.freeSpace?.let { "剩余 ${Fmt.size(it)}" }).joinToString("，").ifEmpty { null },
                             leading = { Checkbox(checked, null) },
                             selected = checked,
@@ -787,7 +792,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                 item {
                     Column {
                         Text("C$、IPC$ 这类以 $ 结尾的管理共享不显示。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
-                        Button(onClick = ::add, enabled = selected.isNotEmpty() && !busy, modifier = Modifier.widthIn(min = 200.dp).tvFocus(RoundedCornerShape(50))) {
+                        Button(onClick = ::add, enabled = selected.isNotEmpty() && notBusy(busy), modifier = Modifier.widthIn(min = 200.dp).tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Add, null)
                             Spacer(Modifier.width(6.dp))
                             Text(if (selected.isEmpty()) "选择共享" else "添加 ${selected.size} 个共享")
@@ -954,14 +959,14 @@ fun DriveFormScreen(container: AppContainer, nav: Navigator, route: DriveFormRou
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FilledTonalButton(onClick = { test() }, enabled = url.isNotBlank() && !testing, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                        FilledTonalButton(onClick = { test() }, enabled = url.isNotBlank() && notBusy(testing), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             if (testing) LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null)
                             Spacer(Modifier.width(6.dp))
                             Text("测试连接")
                         }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
-                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && !testing, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
+                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && notBusy(testing), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
                     }
                 }
             }

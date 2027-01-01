@@ -96,6 +96,7 @@ import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.RevealButton
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.library.LibraryMatchRoute
 import com.github.mytv.box.ui.library.LibraryNfoRoute
 import com.github.mytv.box.ui.library.LibraryScanRoute
@@ -633,6 +634,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalButton(
                             onClick = {
+                                if (testing) return@FilledTonalButton
                                 testing = true
                                 result = null
                                 scope.launch {
@@ -660,7 +662,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                                     testing = false
                                 }
                             },
-                            enabled = !testing && config().hasCredentials,
+                            enabled = notBusy(testing) && config().hasCredentials,
                             modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         ) {
                             if (testing) LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null)

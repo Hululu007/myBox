@@ -57,6 +57,7 @@ import com.github.mytv.box.share.ImportLinks
 import com.github.mytv.box.share.ImportSource
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassBottomSheet
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.CancellationException
@@ -104,7 +105,7 @@ fun ImportSheet(
             onDismissRequest = { if (!busy) onDismiss() },
             confirmButton = {
                 TextButton(
-                    onClick = ::confirm, enabled = !busy,
+                    onClick = ::confirm, enabled = notBusy(busy),
                     modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                 ) { Text(if (busy) "正在导入…" else "确认导入") }
             },

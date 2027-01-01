@@ -87,6 +87,7 @@ import com.github.mytv.box.data.AutoChangeMode
 import com.github.mytv.box.data.db.VodRecord
 import com.github.mytv.box.tvbox.VodDetail
 import com.github.mytv.box.ui.components.GlassBottomSheet
+import com.github.mytv.box.ui.navigation.WindowFocus
 import com.github.mytv.box.ui.theme.AppSansFont
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.sheetGlassColor
@@ -140,7 +141,7 @@ fun ChangeSourceSheet(
         Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)), contentAlignment = Alignment.CenterEnd) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.width(440.dp).fillMaxHeight()) {
-                    Box(Modifier.padding(vertical = 27.dp)) { content() }
+                    Box(Modifier.padding(vertical = 27.dp)) { WindowFocus(content) }
                 }
             }
         }
@@ -251,7 +252,12 @@ private fun ChangeSourceContent(
                         Text("换源", style = MaterialTheme.typography.titleLarge)
                         Text("《$name》" + (year?.let { " $it" } ?: "") + "，按片名与年份匹配", style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
                     }
-                    IconButton(onClick = onRefresh, enabled = !state.running, modifier = Modifier.tvFocus(CircleShape)) { Icon(Icons.Rounded.Refresh, "重新搜索") }
+                    // 刚按过它，焦点还在上面时搜索中也不变灰，不然焦点就没了；面板刚打开、还在搜时照样跳过它
+                    var onRefreshButton by remember { mutableStateOf(false) }
+                    IconButton(
+                        onClick = { if (!state.running) onRefresh() }, enabled = !state.running || onRefreshButton,
+                        modifier = Modifier.onFocusChanged { onRefreshButton = it.isFocused }.tvFocus(CircleShape),
+                    ) { Icon(Icons.Rounded.Refresh, "重新搜索") }
                 }
             }
         }

@@ -64,6 +64,7 @@ import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.components.shelfScroll
 import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
@@ -279,6 +280,7 @@ private fun ProviderForm(
     }
 
     fun test() {
+        if (busy != null) return
         val p = currentProfile()
         if (p.model.isBlank()) {
             status = "先在下面选择或填写模型 ID，再测试连接"
@@ -307,6 +309,7 @@ private fun ProviderForm(
     }
 
     fun fetchModels() {
+        if (busy != null) return
         val p = currentProfile()
         if (p.baseUrl.isBlank()) {
             status = "先填写服务地址"
@@ -427,7 +430,7 @@ private fun ProviderForm(
                     )
                     TextButton(
                         onClick = ::fetchModels,
-                        enabled = busy == null,
+                        enabled = notBusy(busy != null),
                         modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                     ) {
                         if (busy == "models") CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -536,7 +539,7 @@ private fun ProviderForm(
                     }
                     TextButton(
                         onClick = ::test,
-                        enabled = busy == null,
+                        enabled = notBusy(busy != null),
                         modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                     ) {
                         if (busy == "connect") CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)

@@ -71,6 +71,7 @@ import com.github.mytv.box.sync.SyncUiState
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.PanelShape
@@ -221,16 +222,21 @@ private fun StatusCard(state: SyncUiState, onSync: () -> Unit, onChange: () -> U
                 Icon(Icons.Rounded.Edit, "改名字", Modifier.size(18.dp), tint = fg.copy(alpha = .7f))
             }
             Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (state.status == SyncStatus.NeedsCredentials) {
-                    Button(onClick = onCredentials, modifier = Modifier.weight(1f).height(44.dp).focusRequester(focus).tvFocus(RoundedCornerShape(50))) {
-                        Icon(Icons.Rounded.Key, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(if (account.backend == SyncBackendKind.WebDav) "重新输入密码" else "重新输入令牌")
-                    }
-                } else {
-                    Button(onClick = onSync, enabled = !state.busy, modifier = Modifier.weight(1f).height(44.dp).focusRequester(focus).tvFocus(RoundedCornerShape(50))) {
-                        Icon(Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                        Text(if (state.busy) "正在同步" else "立即同步")
-                    }
+                // 同一个按钮换字：点了「立即同步」才发现密码失效时，焦点还在它上面
+                val locked = state.status == SyncStatus.NeedsCredentials
+                Button(
+                    onClick = { if (locked) onCredentials() else if (!state.busy) onSync() }, enabled = locked || notBusy(state.busy),
+                    modifier = Modifier.weight(1f).height(44.dp).focusRequester(focus).tvFocus(RoundedCornerShape(50)),
+                ) {
+                    Icon(if (locked) Icons.Rounded.Key else Icons.Rounded.Sync, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
+                    Text(
+                        when {
+                            locked && account.backend == SyncBackendKind.WebDav -> "重新输入密码"
+                            locked -> "重新输入令牌"
+                            state.busy -> "正在同步"
+                            else -> "立即同步"
+                        },
+                    )
                 }
                 TextButton(
                     onClick = onChange, colors = ButtonDefaults.textButtonColors(contentColor = fg),

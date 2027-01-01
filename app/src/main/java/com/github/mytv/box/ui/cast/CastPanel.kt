@@ -66,6 +66,7 @@ import com.github.mytv.box.remote.control.PushResult
 import com.github.mytv.box.remote.control.RemoteDevice
 import com.github.mytv.box.remote.dlna.DlnaDevice
 import com.github.mytv.box.ui.components.GlassIconButton
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.library.common.LibTextField
 import com.github.mytv.box.ui.library.common.glassAssistChipBorder
 import com.github.mytv.box.ui.library.common.glassAssistChipColors
@@ -129,7 +130,7 @@ fun CastPanelContent(
     var pulled by remember { mutableFloatStateOf(0f) }
 
     fun castBox(d: RemoteDevice) {
-        val i = latest() ?: return
+        val i = latest()?.takeIf { busy == null } ?: return
         busy = d.address
         scope.launch {
             val r = cast.castToBox(d, i)
@@ -146,7 +147,7 @@ fun CastPanelContent(
     }
 
     fun castDlna(d: DlnaDevice) {
-        val i = latest() ?: return
+        val i = latest()?.takeIf { busy == null } ?: return
         busy = d.udn
         scope.launch {
             val error = cast.castToDlna(d, i)
@@ -164,7 +165,7 @@ fun CastPanelContent(
 
     fun connect() {
         val input = manual.trim()
-        if (input.isEmpty()) return
+        if (input.isEmpty() || busy != null) return
         busy = "manual"
         scope.launch {
             val result = cast.connect(input)
@@ -251,7 +252,7 @@ fun CastPanelContent(
                     d.displayName + if (d.isMyBox) " myBox" else "",
                     if (d.isMyBox) d.host else "TVBox 类应用，${d.host}，会从头播放",
                     badge = if (d.address == firstBox) "推荐" else null,
-                    busy = busy == d.address, error = errors[d.address], enabled = info != null && busy == null,
+                    busy = busy == d.address, error = errors[d.address], enabled = info != null && notBusy(busy != null),
                 ) { castBox(d) }
             }
         }
@@ -274,7 +275,7 @@ fun CastPanelContent(
                         seek == false -> "可能不支持跳转，会从头播放"
                         else -> "支持跳到 $position 继续"
                     },
-                    busy = busy == d.udn, error = errors[d.udn], enabled = info?.url != null && busy == null,
+                    busy = busy == d.udn, error = errors[d.udn], enabled = info?.url != null && notBusy(busy != null),
                 ) { castDlna(d) }
             }
         }
@@ -316,7 +317,7 @@ fun CastPanelContent(
                 keyboardActions = KeyboardActions(onGo = { connect() }),
                 tvShape = RoundedCornerShape(28.dp),
             )
-            Button(::connect, Modifier.padding(start = 8.dp).tvFocus(RoundedCornerShape(50)), enabled = manual.isNotBlank() && busy == null && info != null) {
+            Button(::connect, Modifier.padding(start = 8.dp).tvFocus(RoundedCornerShape(50)), enabled = manual.isNotBlank() && notBusy(busy != null) && info != null) {
                 if (busy == "manual") LoadingIndicator(Modifier.size(20.dp)) else Text("投放")
             }
         }

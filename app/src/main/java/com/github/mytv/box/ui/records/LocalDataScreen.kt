@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,7 +56,9 @@ import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.mine.GroupLabel
+import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.tvFocus
 import java.text.SimpleDateFormat
@@ -81,6 +85,8 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
     val scope = rememberCoroutineScope()
     var withProgress by rememberSaveable { mutableStateOf(true) }
     var confirmClear by remember { mutableStateOf(false) }
+    val tv = LocalIsTv.current
+    val aboveClear = remember { FocusRequester() }
     var busy by remember { mutableStateOf<String?>(null) }
     // 设计稿 S18：恢复前先列清这份备份里有什么，确认后才写入
     var pendingRestore by remember { mutableStateOf<Pair<android.net.Uri, com.github.mytv.box.vod.backup.ImportSummary>?>(null) }
@@ -170,7 +176,7 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
             GroupLabel("清空历史")
             GlassPanel {
                 PanelRow(
-                    "同时清除播放进度", subtitle = "关掉时只删列表，重新打开同一部片仍从上次的位置继续",
+                    "同时清除播放进度", modifier = Modifier.focusRequester(aboveClear), subtitle = "关掉时只删列表，重新打开同一部片仍从上次的位置继续",
                     chevron = false, trailing = { Switch(withProgress, null) },
                     onClick = { withProgress = !withProgress },
                 )
@@ -192,12 +198,12 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { exporter.launch("mybox-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json") },
-                            enabled = busy == null, modifier = Modifier.tvFocus(RoundedCornerShape(50)),
+                            onClick = { if (busy == null) exporter.launch("mybox-backup-" + SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json") },
+                            enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         ) { Icon(Icons.Rounded.Upload, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("导出备份") }
                         FilledTonalButton(
-                            onClick = { importer.launch(arrayOf("*/*")) },
-                            enabled = busy == null, modifier = Modifier.tvFocus(RoundedCornerShape(50)),
+                            onClick = { if (busy == null) importer.launch(arrayOf("*/*")) },
+                            enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         ) { Icon(Icons.Rounded.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("从备份恢复") }
                     }
                     busy?.let {
@@ -212,7 +218,7 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
             GlassPanel {
                 Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("每天在后台检查一次追更的剧；只在打开 App 时用角标和「新 N 集」提示，不发系统通知。", style = hint, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { container.follow.checkNow() }, enabled = !checking, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                    OutlinedButton(onClick = { if (!checking) container.follow.checkNow() }, enabled = notBusy(checking), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                         if (checking) LoadingIndicator(Modifier.size(18.dp)) else Icon(Icons.Rounded.NotificationsActive, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(if (checking) "正在检查…" else "立即检查 ${collects.count { it.follow }} 部追更")
@@ -230,6 +236,8 @@ fun LocalDataScreen(container: AppContainer, back: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmClear = false
+                    // 清空以后「清空历史」变灰，焦点先挪到它上面那一行
+                    if (tv) runCatching { aboveClear.requestFocus() }
                     scope.launch {
                         container.backup.clearHistory(withProgress)
                         snackbar.showSnackbar("已清空观看历史")

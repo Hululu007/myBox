@@ -43,6 +43,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,6 +72,7 @@ import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
@@ -484,8 +486,9 @@ private fun CookieDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !busy && text.isNotBlank(),
+                enabled = notBusy(busy) && text.isNotBlank(),
                 onClick = {
+                    if (busy) return@TextButton
                     busy = true
                     scope.launch {
                         runCatching { container.netdisk.save(drive, text) }
@@ -500,8 +503,9 @@ private fun CookieDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (account.loggedIn) {
                     TextButton(
-                        enabled = !busy,
+                        enabled = notBusy(busy),
                         onClick = {
+                            if (busy) return@TextButton
                             busy = true
                             scope.launch {
                                 container.netdisk.clear(drive)
@@ -564,7 +568,8 @@ private fun OrderDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
-                order.forEachIndexed { index, drive ->
+                // 调整顺序后焦点跟着这一项走，不留在原来的位置上
+                order.forEachIndexed { index, drive -> key(drive) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${index + 1}. ${drive.title}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         IconButton(
@@ -578,7 +583,7 @@ private fun OrderDialog(
                             modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                         ) { Icon(Icons.Rounded.ArrowDownward, "下移") }
                     }
-                }
+                } }
             }
         },
         confirmButton = { TextButton(onClick = { onSave(order) }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") } },

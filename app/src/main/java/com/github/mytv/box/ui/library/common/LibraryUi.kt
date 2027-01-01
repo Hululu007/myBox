@@ -38,8 +38,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ChipColors
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -91,6 +93,7 @@ import com.github.mytv.box.media.MediaFileRef
 import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.GlassPanel
+import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.RowActionsScope
 import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.TvBelowTopBar
@@ -360,6 +363,19 @@ fun LetterAvatar(
             },
         )
         if (image != null) AsyncImage(model = image, contentDescription = text, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+    }
+}
+
+/** 标题栏的「重新查找」，查找时换成转圈。电视上按钮一直在，查找时按了没反应：换掉的话，刚按过它的焦点就没了。 */
+@Composable
+fun SearchAgain(searching: Boolean, onClick: () -> Unit) {
+    val spinner: @Composable (Modifier) -> Unit = { CircularWavyProgressIndicator(it.size(24.dp)) }
+    when {
+        LocalIsTv.current -> IconButton(onClick = { if (!searching) onClick() }, modifier = Modifier.tvFocus(CircleShape)) {
+            if (searching) spinner(Modifier) else Icon(Icons.Rounded.Refresh, "重新查找")
+        }
+        searching -> spinner(Modifier.padding(end = 16.dp))
+        else -> PageAction(Icons.Rounded.Refresh, "重新查找", onClick = onClick)
     }
 }
 

@@ -314,30 +314,21 @@ fun HarnessComposer(
                         }
                         Spacer(Modifier.width(4.dp))
                     }
-                    if (chat.running) {
-                        ExactFocusSize {
-                            Surface(
-                                onClick = { session.stop() },
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(42.dp).tvFocus(CircleShape, 1.06f),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Stop, "停止生成", Modifier.size(20.dp)) }
-                            }
-                        }
-                    } else {
-                        val canSend = (chat.draft.isNotBlank() || chat.images.isNotEmpty()) && !chat.imageBusy
-                        ExactFocusSize {
-                            Surface(
-                                onClick = { session.send() },
-                                enabled = canSend,
-                                shape = CircleShape,
-                                color = if (canSend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                                contentColor = if (canSend) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .5f),
-                                modifier = Modifier.size(42.dp).tvFocus(CircleShape, 1.06f),
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.ArrowUpward, "发送", Modifier.size(20.dp)) }
+                    // 「发送」和「停止」是同一个按钮，电视上答完了也不变灰：换掉或变灰的话，刚按过它的焦点就没了
+                    val running = chat.running
+                    val canSend = (chat.draft.isNotBlank() || chat.images.isNotEmpty()) && !chat.imageBusy
+                    val c = MaterialTheme.colorScheme
+                    ExactFocusSize {
+                        Surface(
+                            onClick = { if (running) session.stop() else if (canSend) session.send() },
+                            enabled = running || canSend || tv,
+                            shape = CircleShape,
+                            color = if (running) c.errorContainer else if (canSend) c.primary else c.surfaceContainerHighest,
+                            contentColor = if (running) c.onErrorContainer else if (canSend) c.onPrimary else c.onSurfaceVariant.copy(alpha = .5f),
+                            modifier = Modifier.size(42.dp).tvFocus(CircleShape, 1.06f),
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Icon(if (running) Icons.Rounded.Stop else Icons.Rounded.ArrowUpward, if (running) "停止生成" else "发送", Modifier.size(20.dp))
                             }
                         }
                     }

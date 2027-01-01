@@ -79,6 +79,7 @@ import com.github.mytv.box.tvbox.adblock.HlsAdRules
 import com.github.mytv.box.tvbox.danmaku.DanmakuSettings
 import com.github.mytv.box.ui.components.AppIcon
 import com.github.mytv.box.ui.components.MarqueeText
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.player.AdStats
 import com.github.mytv.box.ui.player.VideoTagRow
 import com.github.mytv.box.ui.theme.BrandSeed
@@ -662,7 +663,7 @@ fun MirrorLatencyCard(env: SettingsEnv) {
                 if (table.at > 0) "测速结果保留 5 分钟，线路表 6 小时更新一次" else "还没有测速结果",
                 Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = updates::refreshMirrors, enabled = !table.loading, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+            TextButton(onClick = updates::refreshMirrors, enabled = notBusy(table.loading), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                 Text("重新测速")
             }
         }

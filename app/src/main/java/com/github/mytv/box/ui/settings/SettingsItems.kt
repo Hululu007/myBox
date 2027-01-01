@@ -560,7 +560,7 @@ class SettingsItems(private val ui: SettingsUiState, private val env: SettingsEn
             add(
                 ActionItem(
                     "videoTags.refresh", "重新获取", status, value = if (state.loading) "更新中" else null,
-                    icon = Icons.Rounded.Refresh, navigates = false, enabled = !state.loading,
+                    icon = Icons.Rounded.Refresh, navigates = false, enabled = env.tv || !state.loading,
                     keywords = "刷新 重新获取 标签配置",
                 ) { vm.container.videoTags.refresh(url, force = true) },
             )
@@ -608,7 +608,7 @@ class SettingsItems(private val ui: SettingsUiState, private val env: SettingsEn
         add(
             ActionItem(
                 "parse.clear", "清空解析统计", "清空后重新按配置顺序尝试", navigates = false,
-                enabled = ui.parseStats.isNotEmpty(), keywords = "重置 统计",
+                enabled = env.tv || ui.parseStats.isNotEmpty(), keywords = "重置 统计",
             ) { vm.launch { parseStats.clear() } },
         )
     }

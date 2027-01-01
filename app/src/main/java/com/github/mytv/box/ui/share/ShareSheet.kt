@@ -63,6 +63,7 @@ import com.github.mytv.box.share.ShareKind
 import com.github.mytv.box.share.SharedSubtitle
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassBottomSheet
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.navigation.AddSourceRoute
 import com.github.mytv.box.ui.navigation.LiveRoute
 import com.github.mytv.box.ui.navigation.UrlPlayerRoute
@@ -114,6 +115,7 @@ fun ShareSheet(
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
     fun run(action: ShareAction, ins: ShareInspector.Inspection) {
+        if (busy != null) return
         when (action) {
             ShareAction.AddConfig -> { dismiss(); open(AddSourceRoute(ins.address)) }
             ShareAction.AddLive -> scope.launch {
@@ -246,7 +248,7 @@ private fun ShareContent(
                 val tv = LocalIsTv.current
                 ins.actions.filter { !tv || it != ShareAction.SendToTv }.forEachIndexed { i, action ->
                     val (icon, title, desc) = describe(action, ins, playerOpen)
-                    val enabled = busy == null && (action != ShareAction.LoadSubtitle || playerOpen)
+                    val enabled = notBusy(busy != null) && (action != ShareAction.LoadSubtitle || playerOpen)
                     ListItem(
                         leadingContent = { Icon(icon, null, tint = if (i == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                         headlineContent = { Text(title, style = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge) },

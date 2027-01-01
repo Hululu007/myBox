@@ -37,7 +37,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.Icon
-import com.github.mytv.box.ui.components.PageAction
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -77,6 +76,7 @@ import com.github.mytv.box.media.emby.QuickConnectState
 import com.github.mytv.box.media.emby.ServerKind
 import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.components.ShelfRow
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.library.EmbyLoginRoute
 import com.github.mytv.box.ui.library.common.Fmt
 import com.github.mytv.box.ui.library.common.FocusBox
@@ -86,6 +86,7 @@ import com.github.mytv.box.ui.library.common.GlassSegmented
 import com.github.mytv.box.ui.library.common.LibGroupItem
 import com.github.mytv.box.ui.library.common.LibTextField
 import com.github.mytv.box.ui.library.common.LibraryPage
+import com.github.mytv.box.ui.library.common.SearchAgain
 import com.github.mytv.box.ui.library.common.SectionTitle
 import com.github.mytv.box.ui.library.common.horizontalGutter
 import com.github.mytv.box.ui.library.common.pageInset
@@ -142,8 +143,7 @@ fun EmbyAddServerScreen(container: AppContainer, nav: Navigator) {
 
     val tv = LocalIsTv.current
     LibraryPage("添加媒体服务器", onBack = nav::back, subtitle = if (tv) null else "Emby 和 Jellyfin 都可以", actions = {
-        if (searching) CircularWavyProgressIndicator(Modifier.padding(end = 16.dp).size(24.dp))
-        else PageAction(Icons.Rounded.Refresh, "重新查找", onClick = { round++ })
+        SearchAgain(searching) { round++ }
     }) { padding ->
         val gutter = horizontalGutter()
         val badge = if (tv) 36 else 44
@@ -178,7 +178,7 @@ fun EmbyAddServerScreen(container: AppContainer, nav: Navigator) {
                     modifier = Modifier.fillMaxWidth().widthIn(max = 640.dp),
                 )
                 Button(
-                    onClick = ::connect, enabled = address.isNotBlank() && !probing,
+                    onClick = ::connect, enabled = address.isNotBlank() && notBusy(probing),
                     modifier = Modifier.padding(top = 8.dp).then(if (tv) Modifier else Modifier.fillMaxWidth().widthIn(max = 640.dp).height(52.dp)).tvFocus(RoundedCornerShape(50)),
                 ) {
                     if (probing) LoadingIndicator(Modifier.size(20.dp)) else Text("连接")
@@ -323,7 +323,7 @@ fun EmbyLoginScreen(container: AppContainer, nav: Navigator, route: EmbyLoginRou
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Button(onClick = ::login, enabled = username.isNotBlank() && !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
+                        Button(onClick = ::login, enabled = username.isNotBlank() && notBusy(busy), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
                             if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("登录")
                         }
                     } else {

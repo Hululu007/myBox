@@ -54,6 +54,7 @@ import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.RevealButton
 import com.github.mytv.box.ui.components.RowWithActions
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.notBusy
 import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
@@ -140,7 +141,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
     }
 
     fun test() = withLan {
-        val (account, credentials) = build() ?: return@withLan
+        val (account, credentials) = (if (busy == null) build() else null) ?: return@withLan
         busy = "正在测试连接…"
         result = null
         scope.launch {
@@ -153,7 +154,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
     }
 
     fun connect() = withLan {
-        val (account, credentials) = build() ?: return@withLan
+        val (account, credentials) = (if (busy == null) build() else null) ?: return@withLan
         busy = "正在连接…"
         result = null
         scope.launch {
@@ -268,14 +269,14 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = { test() }, enabled = busy == null, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                FilledTonalButton(onClick = { test() }, enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     if (busy == "正在测试连接…") LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("测试连接")
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
-                Button(onClick = { connect() }, enabled = busy == null, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                Button(onClick = { connect() }, enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     if (busy == "正在连接…") {
                         LoadingIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
                     }
