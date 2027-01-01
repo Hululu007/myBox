@@ -616,8 +616,8 @@ private fun WidePanel(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(SiteFilter.All) }
-    // 只记 key：换了仓库、隐藏了站点以后，右栏不再停在已经不在列表里的那个站点上
-    var focused by remember { mutableStateOf(m.currentSite) }
+    // 走到过的站点，只记 key：还没走到，或者它已经不在列表里了（换了仓库、隐藏了），右栏就显示当前站点
+    var focused by remember { mutableStateOf<String?>(null) }
     val filtered = m.entries.filter { filter.matches(it) && matchesQuery(it, query) }
     Surface(
         color = if (tv) MaterialTheme.colorScheme.surfaceContainerLow else sheetGlassColor(),
