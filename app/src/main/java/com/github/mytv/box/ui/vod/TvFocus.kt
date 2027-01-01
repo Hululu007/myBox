@@ -2,6 +2,8 @@ package com.github.mytv.box.ui.vod
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -90,6 +92,15 @@ fun Modifier.rowFocus(shape: Shape = RoundedCornerShape(12.dp), inset: Dp = 0.dp
 @Composable
 fun Modifier.panelRowFocus(): Modifier = rowFocus(PanelRowShape, PanelRowInset)
 
+/** 字和开关顶着行两边的 [rowFocus]（面板自己留了边距）：描边往外伸 8 dp，不压在字上。 */
+@Composable
+internal fun Modifier.looseRowFocus(): Modifier = rowFocus(RoundedCornerShape(16.dp), (-8).dp)
+
+/** [looseRowFocus] 加点击。电视上不要点击自带的那层底色：它只铺到行边，会在框里多出一个小一圈的方块。 */
+@Composable
+internal fun Modifier.looseRow(onClick: () -> Unit): Modifier =
+    looseRowFocus().clickable(null, if (LocalIsTv.current) null else LocalIndication.current, onClick = onClick)
+
 /** 下拉菜单项和页签的 [rowFocus]：它们铺满整行、紧挨着彼此，描边往里收一点，首尾两项才不会贴上菜单的圆角。 */
 @Composable
 internal fun Modifier.menuFocus(): Modifier = rowFocus(RoundedCornerShape(12.dp), 4.dp)
@@ -116,6 +127,11 @@ internal fun Modifier.keepVerticalFocusInside(): Modifier = focusProperties {
             FocusDirection.Up, FocusDirection.Down -> cancelFocusChange()
         }
     }
+}.focusGroup()
+
+/** 左右还有别的栏的一栏：按「下」走到底就停住，不斜着跳进旁边那栏。按「上」照旧能到标题栏。 */
+internal fun Modifier.stopAtBottom(): Modifier = focusProperties {
+    onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
 }.focusGroup()
 
 /**

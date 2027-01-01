@@ -70,6 +70,7 @@ import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.looseRowFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -621,7 +622,7 @@ private fun ProviderField(
 @Composable
 private fun ProviderSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(16.dp)).padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().looseRowFocus().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

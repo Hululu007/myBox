@@ -67,6 +67,8 @@ import com.github.mytv.box.ui.theme.GlassLevel
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.glass
 import com.github.mytv.box.ui.vod.WidthClass
+import com.github.mytv.box.ui.vod.looseRow
+import com.github.mytv.box.ui.vod.stopAtBottom
 import com.github.mytv.box.ui.vod.tvFocus
 import com.github.mytv.box.ui.vod.widthClass
 import kotlinx.coroutines.launch
@@ -266,7 +268,7 @@ private fun HarnessTvLayout(
 ) {
     Row(modifier.background(MaterialTheme.colorScheme.surface)) {
         HarnessAgentRail(manager, chat, prefs, onOpenProviders, Modifier.width(248.dp).fillMaxHeight(), tvOpaque = true)
-        Column(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight().stopAtBottom().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             HarnessContextStrip(pageContext, prefs, chat, Modifier.padding(top = 8.dp))
             HarnessChatList(
                 chat = chat,
@@ -486,7 +488,7 @@ private fun ContextLine(label: String, value: String) {
 @Composable
 fun PreferenceSwitchRow(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(14.dp), 1.01f).clickable { onChange(!checked) }.padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().looseRow { onChange(!checked) }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

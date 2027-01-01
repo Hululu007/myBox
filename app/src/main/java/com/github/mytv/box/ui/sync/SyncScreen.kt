@@ -77,6 +77,7 @@ import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.PanelShape
 import com.github.mytv.box.ui.theme.glassPrimary
 import com.github.mytv.box.ui.vod.panelRowFocus
+import com.github.mytv.box.ui.vod.looseRow
 import com.github.mytv.box.ui.vod.tvFocus
 
 /**
@@ -210,7 +211,7 @@ private fun StatusCard(state: SyncUiState, onSync: () -> Unit, onChange: () -> U
             Text(state.message.ifBlank { "还没有同步过" }, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp))
             // 同步的设备：点一下改这台设备的名字
             Row(
-                Modifier.fillMaxWidth().tvFocus(RoundedCornerShape(12.dp), 1.02f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onRename).padding(vertical = 4.dp),
+                Modifier.fillMaxWidth().looseRow(onRename).padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Rounded.Devices, null, Modifier.size(18.dp), tint = fg.copy(alpha = .85f))
