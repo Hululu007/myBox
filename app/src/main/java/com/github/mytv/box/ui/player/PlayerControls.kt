@@ -623,9 +623,12 @@ fun LockButton(locked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifi
     }
 }
 
-/** 胶囊提示（已跳过片头 1:32 撤销 / 长按 2.0× 快进中 …）。 */
+/**
+ * 胶囊提示（已跳过片头 1:32 撤销 / 长按 2.0× 快进中 …）。
+ * 电视上方向键和 OK 归画面（快进、暂停），走不到胶囊里的按钮，所以 [action] 前面写明按哪个键（[key]），由播放页处理。
+ */
 @Composable
-fun Pill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, action: String? = null, onAction: (() -> Unit)? = null) {
+fun Pill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null, action: String? = null, key: String = "▲", onAction: (() -> Unit)? = null) {
     val tv = LocalIsTv.current
     val shape = RoundedCornerShape(50)
     Surface(
@@ -639,7 +642,8 @@ fun Pill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null,
             icon?.let { Icon(it, null, Modifier.size(18.dp)); Spacer(Modifier.width(if (tv) 6.dp else 8.dp)) }
             Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = if (tv) null else FontWeight.SemiBold, modifier = Modifier.padding(vertical = if (action == null) 6.dp else 0.dp))
             if (action != null && onAction != null) {
-                TextButton(onAction, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(action, color = if (tv) MaterialTheme.colorScheme.inversePrimary else onVideoAccent(), fontWeight = FontWeight.Bold) }
+                if (tv) KeyHints(listOf(key to action), Modifier.padding(start = 14.dp, end = 10.dp, top = 6.dp, bottom = 6.dp))
+                else TextButton(onAction) { Text(action, color = onVideoAccent(), fontWeight = FontWeight.Bold) }
             }
         }
     }

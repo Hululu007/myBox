@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.draw.clip
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Bolt
@@ -772,7 +774,8 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
     var subtitle by remember { mutableStateOf<Int?>(null) }
     val tv = LocalIsTv.current
     GlassBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+        // 电视屏幕矮，内容比面板高：不能滚动的话，最下面的「播放」会被挤没
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             // 手机（设计稿 `.sheet-t`）：700 / 24 sp 的面板标题
             Text(item.seriesName ?: item.name, style = if (tv) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold))
             val pos = item.userData?.positionMillis?.takeIf { item.isResumable }
@@ -786,6 +789,9 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                 is Load.Ready -> {
                     val versions = s.value.versions
                     val chosen = versions.firstOrNull { it.source.id == sourceId } ?: s.value.preferred ?: versions.firstOrNull()
+                    // 电视：面板打开时没有东西拿着焦点，信息读到后落在选中的版本上
+                    val first = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { if (tv) runCatching { first.requestFocus() } }
                     SectionTitle("版本")
                     versions.forEach { v ->
                         // 手机（设计稿 `.ver-opt`）：每个版本一块 22 dp 圆角的半透明底，选中的换成 secondaryContainer
@@ -798,7 +804,7 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                                     .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
                             ),
                         ) {
-                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null, modifier = Modifier.tvFocus(CircleShape))
+                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null, modifier = (if (v == chosen) Modifier.focusRequester(first) else Modifier).tvFocus(CircleShape))
                             Column(Modifier.weight(1f)) {
                                 Text(v.label, style = MaterialTheme.typography.bodyLarge)
                                 Text(EmbyPlayer.describe(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

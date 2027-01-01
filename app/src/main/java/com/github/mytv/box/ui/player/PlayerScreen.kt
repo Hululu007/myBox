@@ -950,9 +950,14 @@ private fun PlayerContent(
                 AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> { if (up) player.play(); true }
                 AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> { if (up) player.pause(); true }
                 AndroidKeyEvent.KEYCODE_DPAD_UP -> {
-                    // 投屏时小条挂在顶上，按「上」先到它；线路和画质在功能行里还有
+                    // 「已跳过片头」还在时，按「上」撤销；投屏时小条挂在顶上，按「上」先到它。线路和画质在功能行里还有
                     if (up) {
-                        if (isTv && dlnaCast != null) castBarFocus.requestFocus() else panel = PlayerPanel.Lines
+                        val undo = toast?.second
+                        when {
+                            undo != null -> { undo(); toast = null }
+                            isTv && dlnaCast != null -> castBarFocus.requestFocus()
+                            else -> panel = PlayerPanel.Lines
+                        }
                     }
                     true
                 }
@@ -1575,7 +1580,7 @@ private fun PlayerContent(
                         }
                         if (isTv) {
                             KeyHints(
-                                listOf("◀ ▶" to "快退快进 ${settings.timeStepSec} 秒，按住加速", "OK" to "暂停", "▼" to "功能行", "▲" to if (dlnaCast != null) "投屏控制" else "线路与画质", "菜单" to "更多面板"),
+                                listOf("◀ ▶" to "快退快进 ${settings.timeStepSec} 秒，按住加速", "OK" to "暂停", "▼" to "功能行", "▲" to if (toast?.second != null) "撤销跳过" else if (dlnaCast != null) "投屏控制" else "线路与画质", "菜单" to "更多面板"),
                                 Modifier.padding(top = 6.dp),
                             )
                         }

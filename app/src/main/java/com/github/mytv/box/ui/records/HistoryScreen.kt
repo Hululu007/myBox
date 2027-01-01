@@ -54,7 +54,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -70,6 +69,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -99,6 +100,9 @@ import com.github.mytv.box.ui.components.MarqueeText
 import com.github.mytv.box.ui.components.GlassIconButton
 import com.github.mytv.box.ui.components.RowActionsScope
 import com.github.mytv.box.ui.components.RowWithActions
+import com.github.mytv.box.ui.components.UndoSnackbarHost
+import com.github.mytv.box.ui.components.makeWay
+import com.github.mytv.box.ui.components.rememberRowActionsScope
 import com.github.mytv.box.ui.mine.DateHeader
 import com.github.mytv.box.ui.mine.GlassChip
 import com.github.mytv.box.ui.navigation.DetailRoute
@@ -221,7 +225,7 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
 /**
  * 观看历史（设计稿 S14 v0.7「手机：观看历史，多选」）：氛围底取自最近一条记录的封面，大标题「观看历史」；
  * 按日期分组，每组一张玻璃面板；长按进入多选，顶栏换成主色玻璃的选择态，底部是厚玻璃操作条；
- * 删除 5 秒内可撤销；电视上按菜单键弹出「删除 / 移出继续观看」，保持原来的不透明列表。
+ * 删除 5 秒内可撤销；电视上按菜单键或长按 OK 弹出「删除 / 移出继续观看」，保持原来的不透明列表。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -233,6 +237,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
     val settings by container.settings.settings.collectAsStateWithLifecycle(AppSettings())
     val tv = LocalIsTv.current
     val snackbar = remember { SnackbarHostState() }
+    val listFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var filter by remember { mutableStateOf<HistoryFilter>(HistoryFilter.All) }
     var selection by rememberSaveable { mutableStateOf(emptySet<Long>()) }
@@ -276,11 +281,13 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
         vm.stage(ids)
         exitSelection()
         scope.launch {
+            snackbar.makeWay(tv)
             val result = withTimeoutOrNull(5_000) {
                 snackbar.showSnackbar("已删除 ${list.size} 条，连同播放进度", actionLabel = "撤销", duration = SnackbarDuration.Indefinite)
             }
             if (result == SnackbarResult.ActionPerformed) vm.undo(ids) else {
-                snackbar.currentSnackbarData?.dismiss()
+                // 是被后一条顶掉的话，这时亮着的已经是后一条，不能再收
+                if (result == null) snackbar.currentSnackbarData?.dismiss()
                 vm.commit(list)
             }
         }
@@ -290,6 +297,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
         vm.hide(list)
         exitSelection()
         scope.launch {
+            snackbar.makeWay(tv)
             val r = snackbar.showSnackbar("已移出继续观看 ${list.size} 部，进度保留", actionLabel = "撤销", duration = SnackbarDuration.Short)
             if (r == SnackbarResult.ActionPerformed) vm.unhide(list)
         }
@@ -355,7 +363,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { UndoSnackbarHost(snackbar, listFocus) },
     ) { padding ->
         when {
             records == null -> Box(Modifier.fillMaxSize().padding(padding)) { ListSkeleton(rows = 8) }
@@ -366,7 +374,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                 )
             }
             else -> LazyColumn(
-                Modifier.fillMaxSize(),
+                Modifier.fillMaxSize().focusRequester(listFocus),
                 contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
             ) {
                 item(key = "chips") {
@@ -401,6 +409,7 @@ fun HistoryScreen(container: AppContainer, open: (NavKey) -> Unit, back: () -> U
                             },
                             onDelete = { delete(listOf(r)) },
                             onHide = { hide(listOf(r)) },
+                            index = shown.indexOf(r), count = shown.size,
                             // 每个日期分组拼成一张玻璃面板；电视保持原来的透明行，页边要够焦点行放大，否则描边会顶出屏幕
                             modifier = Modifier.padding(horizontal = 16.dp)
                                 .then(if (tv) Modifier else Modifier.glassSegment(i, list.size)),
@@ -499,11 +508,15 @@ private fun HistoryRow(
     onToggleExpand: () -> Unit,
     onDelete: () -> Unit,
     onHide: () -> Unit,
+    /** 在当前列表里排第几、一共几条：删掉后焦点挪到旁边那一行。 */
+    index: Int,
+    count: Int,
     modifier: Modifier = Modifier,
 ) {
     val c = MaterialTheme.colorScheme
     val tv = LocalIsTv.current
     var menu by remember { mutableStateOf(false) }
+    val focus = rememberRowActionsScope()
     val shape = RoundedCornerShape(16.dp)
     Box(modifier) {
         Column(Modifier.fillMaxWidth().padding(vertical = if (tv) 2.dp else 0.dp)) {
@@ -520,7 +533,7 @@ private fun HistoryRow(
             val menuKey = Modifier.onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyUp && e.key == Key.Menu) { menu = true; true } else false
             }
-            RowWithActions(actions, menuKey) { rowModifier, inside -> Row(
+            RowWithActions(actions, menuKey, scope = focus) { rowModifier, inside -> Row(
                 rowModifier.fillMaxWidth()
                     .tvFocus(shape, 1.02f)
                     .clip(shape)
@@ -584,7 +597,7 @@ private fun HistoryRow(
         }
         DropdownMenu(menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("移出继续观看") }, leadingIcon = { Icon(Icons.Rounded.PlaylistRemove, null) }, onClick = { menu = false; onHide() }, modifier = Modifier.menuFocus())
-            DropdownMenuItem(text = { Text("删除") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; onDelete() }, modifier = Modifier.menuFocus())
+            DropdownMenuItem(text = { Text("删除") }, leadingIcon = { Icon(Icons.Rounded.Delete, null) }, onClick = { menu = false; focus.focusNeighbour(index, count); onDelete() }, modifier = Modifier.menuFocus())
         }
     }
 }

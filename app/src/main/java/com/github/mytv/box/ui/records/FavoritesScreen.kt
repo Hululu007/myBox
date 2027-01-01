@@ -44,7 +44,6 @@ import androidx.compose.material3.Icon
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
@@ -88,6 +87,8 @@ import com.github.mytv.box.data.db.VodCollect
 import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassIconButton
 import com.github.mytv.box.ui.components.MarqueeText
+import com.github.mytv.box.ui.components.UndoSnackbarHost
+import com.github.mytv.box.ui.components.makeWay
 import com.github.mytv.box.ui.components.shelfScroll
 import com.github.mytv.box.ui.mine.GlassChip
 import com.github.mytv.box.ui.mine.GlassSearchField
@@ -217,6 +218,8 @@ fun FavoritesScreen(container: AppContainer, followOnly: Boolean, open: (NavKey)
     val tv = LocalIsTv.current
     val width = widthClass()
     val snackbar = remember { SnackbarHostState() }
+    val gridFocus = remember { FocusRequester() }
+    val cardFocus = remember { mutableMapOf<Long, FocusRequester>() }
     val scope = rememberCoroutineScope()
     var onlyFollow by rememberSaveable { mutableStateOf(followOnly) }
     var kind by rememberSaveable { mutableStateOf(CollectKind.All) }
@@ -250,9 +253,17 @@ fun FavoritesScreen(container: AppContainer, followOnly: Boolean, open: (NavKey)
     fun openRow(r: CollectRow) {
         if (r.exists) open(DetailRoute(r.collect.sourceKey, r.collect.vodId, r.collect.name, r.collect.pic)) else rebind = r.collect
     }
+    /** 电视：这张海报马上要从列表里拿掉，焦点先挪到后一张，没有就前一张；不挪会掉到页面开头。 */
+    fun leave(col: VodCollect) {
+        if (!tv) return
+        val i = list.indexOfFirst { it.collect.id == col.id }
+        listOf(i + 1, i - 1).any { n -> list.getOrNull(n)?.let { r -> runCatching { cardFocus[r.collect.id]?.requestFocus() }.getOrNull() } == true }
+    }
     fun remove(col: VodCollect) {
+        leave(col)
         vm.remove(col)
         scope.launch {
+            snackbar.makeWay(tv)
             if (snackbar.showSnackbar("已取消收藏《${col.name}》", actionLabel = "撤销") == SnackbarResult.ActionPerformed) vm.restore(col)
         }
     }
@@ -280,7 +291,7 @@ fun FavoritesScreen(container: AppContainer, followOnly: Boolean, open: (NavKey)
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { UndoSnackbarHost(snackbar, gridFocus) },
     ) { padding ->
         val columns = when {
             tv -> GridCells.Adaptive(150.dp)
@@ -297,7 +308,7 @@ fun FavoritesScreen(container: AppContainer, followOnly: Boolean, open: (NavKey)
                 )
             }
             else -> LazyVerticalGrid(
-                columns, Modifier.fillMaxSize(),
+                columns, Modifier.fillMaxSize().focusRequester(gridFocus),
                 contentPadding = PaddingValues(
                     start = 16.dp, end = 16.dp,
                     top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 32.dp,
@@ -362,7 +373,12 @@ fun FavoritesScreen(container: AppContainer, followOnly: Boolean, open: (NavKey)
                     )
                 }
                 items(list, key = { it.collect.id }) { r ->
-                    CollectCard(r, onClick = { openRow(r) }, onRemove = { remove(r.collect) }, onFollow = { vm.setFollow(r.collect, !r.collect.follow) }, onRebind = { rebind = r.collect })
+                    CollectCard(
+                        r, onClick = { openRow(r) }, onRemove = { remove(r.collect) },
+                        onFollow = { if (onlyFollow && r.collect.follow) leave(r.collect); vm.setFollow(r.collect, !r.collect.follow) },
+                        onRebind = { rebind = r.collect },
+                        focus = cardFocus.getOrPut(r.collect.id) { FocusRequester() },
+                    )
                 }
             }
         }
@@ -477,7 +493,7 @@ private fun UpdateRow(r: CollectRow, onClick: () -> Unit) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CollectCard(r: CollectRow, onClick: () -> Unit, onRemove: () -> Unit, onFollow: () -> Unit, onRebind: () -> Unit) {
+private fun CollectCard(r: CollectRow, onClick: () -> Unit, onRemove: () -> Unit, onFollow: () -> Unit, onRebind: () -> Unit, focus: FocusRequester) {
     val c = MaterialTheme.colorScheme
     val tv = LocalIsTv.current
     var menu by remember { mutableStateOf(false) }
@@ -488,7 +504,7 @@ private fun CollectCard(r: CollectRow, onClick: () -> Unit, onRemove: () -> Unit
             Modifier.onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyUp && e.key == Key.Menu) { menu = true; true } else false },
         ) {
             Box(
-                Modifier.fillMaxWidth().aspectRatio(2f / 3f).tvFocus(shape).clip(shape)
+                Modifier.fillMaxWidth().aspectRatio(2f / 3f).focusRequester(focus).tvFocus(shape).clip(shape)
                     .combinedClickable(onClick = onClick, onLongClick = { menu = true })
                     .background(c.surfaceContainerHigh),
             ) {

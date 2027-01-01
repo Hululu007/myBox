@@ -34,6 +34,8 @@ import com.github.mytv.box.ui.vod.tvFocus
  * 按钮自己要挂焦点框（`tvFocus`）；按完会消失的按钮见 [RowActionsScope]。
  * 有时有按钮、有时没有的（搜索框的「清空」），电视上 [actions] 要一直传，在里面判断：
  * 在 null 和非 null 之间换，这一行会重建、丢掉焦点。
+ *
+ * 行还有菜单（菜单键、长按 OK）能删掉它的，[scope] 在外面 [rememberRowActionsScope]，菜单里也调它的 `focusNeighbour`。
  */
 @Composable
 fun RowWithActions(
@@ -41,12 +43,10 @@ fun RowWithActions(
     modifier: Modifier = Modifier,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     actionsModifier: Modifier = Modifier.padding(start = 4.dp, end = 8.dp),
+    scope: RowActionsScope = rememberRowActionsScope(),
     row: @Composable (modifier: Modifier, inside: (@Composable () -> Unit)?) -> Unit,
 ) {
-    val tv = LocalIsTv.current
-    val manager = LocalFocusManager.current
-    val scope = remember(tv, manager) { RowActionsScope(tv, manager) }
-    if (!tv || actions == null) {
+    if (!scope.tv || actions == null) {
         row(modifier, actions?.let { { scope.it() } })
         return
     }
@@ -54,6 +54,13 @@ fun RowWithActions(
         row(Modifier.weight(1f).focusRequester(scope.row), null)
         Row(actionsModifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { scope.actions() }
     }
+}
+
+@Composable
+fun rememberRowActionsScope(): RowActionsScope {
+    val tv = LocalIsTv.current
+    val manager = LocalFocusManager.current
+    return remember(tv, manager) { RowActionsScope(tv, manager) }
 }
 
 /** [RowWithActions] 里的按钮按下后焦点去哪。两个都要在改数据之前调；手机上什么都不做。 */

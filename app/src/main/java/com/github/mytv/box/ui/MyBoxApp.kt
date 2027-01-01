@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -317,9 +318,10 @@ fun MyBoxApp(container: AppContainer, startInLive: Boolean = false) {
                 ThemedBlock { TvNavigationRail(tvNavigation, currentTop, hasUpdate, nav::switchTo) { tvSourcePanel = true } }
             }
             Box(
-                Modifier.weight(1f).fillMaxHeight().onPreviewKeyEvent { e ->
+                Modifier.weight(1f).fillMaxHeight().onKeyEvent { e ->
                     // 设计稿 S04：菜单键在任何页面都打开切源面板。首页 / 加载页自己处理（带测速与撤销），
                     // 播放页的菜单键归播放器控件，不在这里拦截。
+                    // 用 onKeyEvent 排在页面后面：历史、收藏、网盘里焦点所在的那一项自己有菜单时，先归它。
                     val isPlayer = top is VodPlayerRoute || top is UrlPlayerRoute || top is LivePlayerRoute
                     val homeHandled = top == HomeRoute
                     if (isTv && !isPlayer && !homeHandled && e.type == KeyEventType.KeyUp && e.key == Key.Menu) {
