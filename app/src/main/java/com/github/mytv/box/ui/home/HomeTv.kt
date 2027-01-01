@@ -96,6 +96,7 @@ import com.github.mytv.box.ui.vod.OfflineBanner
 import com.github.mytv.box.ui.vod.Tone
 import com.github.mytv.box.ui.vod.VodCard
 import com.github.mytv.box.ui.vod.WarmVodTexts
+import com.github.mytv.box.ui.vod.rememberLoadFocus
 import com.github.mytv.box.ui.vod.styleOf
 import com.github.mytv.box.vod.catalog.CatalogItem
 import com.github.mytv.box.vod.catalog.CatalogLayout
@@ -400,25 +401,31 @@ private fun TvRecContent(
     val catalogRows = remember(discover.prefs, discover.snapshot) { recCatalogRows(discover, heroIsCatalog = false) }
     val rows = remember(ui.homeItems) { ui.homeItems.chunked(12) }
     val boards = rememberShownBoards(discover, tags)
+    val loading = ui.homeLoading && ui.homeItems.isEmpty()
+    val follow = rememberLoadFocus(site.key, busy = loading, failed = ui.homeError != null, count = 1, card = firstFocus)
+    val retry = { follow.start(); vm.retryHome() }
     when {
-        ui.homeLoading && ui.homeItems.isEmpty() -> HomeSkeleton(heroHeight = 0)
+        loading -> Box {
+            follow.Holder()
+            HomeSkeleton(heroHeight = 0)
+        }
         // 整页都拿不到内容：电视也显示整页错误，而不是只剩一行错误 + 空推荐（设计稿 S03 / S20）
         ui.homeError != null && ui.homeItems.isEmpty() && continueList.isEmpty() && catalogRows.none { it.hasContent } ->
-            Box(Modifier.fillMaxWidth().height(460.dp)) {
+            Box(Modifier.focusRequester(follow.button).fillMaxWidth().height(460.dp)) {
                 EmptyState(
                     Icons.Rounded.CloudOff, "「${site.name}」首页没加载出来", ui.homeError,
                     tone = Tone.Error,
-                    primary = "重试" to vm::retryHome,
+                    primary = "重试" to retry,
                     secondary = "换个站点" to { openPanel(false) },
                 )
             }
         else -> LazyColumn(
-            modifier.fillMaxSize(),
+            modifier.focusRequester(follow.area).fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(top = 12.dp, bottom = 27.dp), verticalArrangement = Arrangement.spacedBy(20.dp),
             cacheWindow = ListWindows.shelves(tv = true),
         ) {
-            if (ui.homeError != null) item { InlineError("「${site.name}」首页没加载出来", ui.homeError, vm::retryHome) }
+            if (ui.homeError != null) item { InlineError("「${site.name}」首页没加载出来", ui.homeError, retry, Modifier.focusRequester(follow.button)) }
             if (continueList.isNotEmpty()) themedItem(contentType = ListTypes.LandscapeCard) {
                 Column {
                     Text("继续观看", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 10.dp))

@@ -1,7 +1,6 @@
 package com.github.mytv.box.ui.vod
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -187,90 +186,99 @@ fun CategoryPane(
             LaunchedEffect(nearEnd, state.items.size, state.page) {
                 if (nearEnd && state.hasMore && !state.loading && !state.loadingMore && state.moreError == null && state.loaded) onLoadMore()
             }
-            Crossfade(targetState = when {
+            // 骨架屏、错误、空状态和海报都放在同一个网格里：各用一个网格再淡入淡出的话，两个网格会共用 gridState，
+            // 内容来得比动画快时，先消失的那个把滚动也带走了，列表再也滚不动，电视上焦点一路走到屏幕外
+            val mode = when {
                 state.loading && state.items.isEmpty() -> 0
                 state.error != null && state.items.isEmpty() -> 1
                 state.loaded && state.items.isEmpty() -> 2
                 else -> 3
-            }, label = "category") { mode ->
-                LazyVerticalGrid(
-                    state = gridState,
-                    columns = cells,
-                    contentPadding = PaddingValues(
-                        // v0.7：手机海报网格放宽到 24 dp 页边（设计稿 S06）；电视由外层缩进
-                        start = if (tv) 16.dp else Space.Page, end = if (tv) 16.dp else Space.Page,
-                        top = contentPadding.calculateTopPadding() + 4.dp,
-                        bottom = contentPadding.calculateBottomPadding() + 24.dp,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(if (tv) 20.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (list) 4.dp else 16.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    cacheWindow = ListWindows.Grid,
-                ) {
-                    // 页头（文件夹页的面包屑等）排在分类标题前面
-                    header?.invoke(this)
-                    // 设计稿 S06：分类标题 + 精确总数（只有全部加载完才知道准确总数）+ 网格 / 列表切换
-                    if (!tv && title != null) {
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "#title") {
-                            CategoryHeader(
-                                title = title, siteName = siteName, state = state, list = list,
-                                changed = changedFilterCount(ordered, selected, defaults),
-                                showToggle = viewToggle,
-                                onToggleView = { viewMode = if (list) 1 else 2 },
+            }
+            val follow = rememberLoadFocus(gridState, busy = mode == 0 || state.loadingMore, failed = mode != 3 || state.moreError != null, count = state.items.size)
+            LazyVerticalGrid(
+                state = gridState,
+                columns = cells,
+                contentPadding = PaddingValues(
+                    // v0.7：手机海报网格放宽到 24 dp 页边（设计稿 S06）；电视由外层缩进
+                    start = if (tv) 16.dp else Space.Page, end = if (tv) 16.dp else Space.Page,
+                    top = contentPadding.calculateTopPadding() + 4.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 24.dp,
+                ),
+                horizontalArrangement = Arrangement.spacedBy(if (tv) 20.dp else 12.dp),
+                verticalArrangement = Arrangement.spacedBy(if (list) 4.dp else 16.dp),
+                modifier = Modifier.fillMaxSize(),
+                cacheWindow = ListWindows.Grid,
+            ) {
+                // 页头（文件夹页的面包屑等）排在分类标题前面
+                header?.invoke(this)
+                // 设计稿 S06：分类标题 + 精确总数（只有全部加载完才知道准确总数）+ 网格 / 列表切换
+                if (!tv && title != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "#title") {
+                        CategoryHeader(
+                            title = title, siteName = siteName, state = state, list = list,
+                            changed = changedFilterCount(ordered, selected, defaults),
+                            showToggle = viewToggle,
+                            onToggleView = { viewMode = if (list) 1 else 2 },
+                        )
+                    }
+                }
+                if (showFilters && (!wide || tv)) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "#filters") {
+                        if (tv) {
+                            TvFilterBar(ordered, selected, defaults, expanded, state, onToggle = toggleFilters, onFilter = onFilter, onReset = onReset)
+                        } else if (expanded) {
+                            InlineFilterPanel(ordered, selected, defaults, onFilter, onReset, onClose = toggleFilters, refreshing = state.loading)
+                        } else {
+                            FilterEntry(filterSummary(ordered, selected, defaults), changedFilterCount(ordered, selected, defaults), onOpen = toggleFilters)
+                        }
+                    }
+                }
+                when (mode) {
+                    0 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#skeleton") {
+                        Box(Modifier.animateItem(placementSpec = null)) {
+                            follow.Holder()
+                            if (list) ListSkeleton(rows = 6) else PosterGridSkeleton(columns = if (tv) 6 else 3, rows = 3)
+                        }
+                    }
+                    1 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#error") {
+                        Box(Modifier.animateItem(placementSpec = null).focusRequester(follow.button).fillMaxWidth().height(460.dp)) {
+                            EmptyState(
+                                Icons.Rounded.CloudOff, "这个分类没加载出来", state.error, tone = Tone.Error, shape = MaterialShapes.Cookie6Sided,
+                                primary = "重试" to { follow.start(0); onRetry() }, secondary = onOtherSites?.let { "试试其他站点" to it },
                             )
                         }
                     }
-                    if (showFilters && (!wide || tv)) {
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "#filters") {
-                            if (tv) {
-                                TvFilterBar(ordered, selected, defaults, expanded, state, onToggle = toggleFilters, onFilter = onFilter, onReset = onReset)
-                            } else if (expanded) {
-                                InlineFilterPanel(ordered, selected, defaults, onFilter, onReset, onClose = toggleFilters, refreshing = state.loading)
-                            } else {
-                                FilterEntry(filterSummary(ordered, selected, defaults), changedFilterCount(ordered, selected, defaults), onOpen = toggleFilters)
-                            }
+                    2 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#empty") {
+                        Box(Modifier.animateItem(placementSpec = null).focusRequester(follow.button).fillMaxWidth().height(460.dp)) {
+                            EmptyState(
+                                Icons.Rounded.SearchOff, "这里什么都没有",
+                                if (selected != defaults && selected.isNotEmpty()) "换个筛选条件看看。" else "站点在这个分类下没有返回内容。",
+                                tone = Tone.Neutral, shape = MaterialShapes.Puffy,
+                                primary = if (selected != defaults && selected.isNotEmpty()) "清除筛选" to { follow.start(0); onReset() } else null,
+                            )
                         }
                     }
-                    when (mode) {
-                        0 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#skeleton") {
-                            if (list) ListSkeleton(rows = 6) else PosterGridSkeleton(columns = if (tv) 6 else 3, rows = 3)
+                    else -> {
+                        // 已有内容时刷新失败只补一行错误，不清空列表（设计稿 S03 / S20 分级错误）
+                        if (state.error != null) item(span = { GridItemSpan(maxLineSpan) }, key = "#refreshError") {
+                            InlineError("这个分类没刷新出来", state.error, onRetry)
                         }
-                        1 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#error") {
-                            Box(Modifier.fillMaxWidth().height(460.dp)) {
-                                EmptyState(
-                                    Icons.Rounded.CloudOff, "这个分类没加载出来", state.error, tone = Tone.Error, shape = MaterialShapes.Cookie6Sided,
-                                    primary = "重试" to onRetry, secondary = onOtherSites?.let { "试试其他站点" to it },
+                        itemsIndexed(state.items.firstItems(shown), key = { i, it -> "${it.vodId}#$i" }, contentType = { _, _ -> if (list) "vodList" else ListTypes.VodCard }) { i, item ->
+                            val cardStyle = if (list) ListCardStyle else style
+                            if (reveal.shows(i) || isOpenedPoster(item.vodId)) {
+                                VodCard(
+                                    item, onClick = { onItem(item) }, style = cardStyle,
+                                    modifier = if (i == follow.target) Modifier.focusRequester(follow.card) else Modifier,
+                                    onLongClick = if (list && !item.isFolder) onItemLongClick?.let { cb -> { cb(item) } } else null,
                                 )
+                            } else {
+                                VodCardPlaceholder(cardStyle)
                             }
                         }
-                        2 -> item(span = { GridItemSpan(maxLineSpan) }, key = "#empty") {
-                            Box(Modifier.fillMaxWidth().height(460.dp)) {
-                                EmptyState(
-                                    Icons.Rounded.SearchOff, "这里什么都没有",
-                                    if (selected != defaults && selected.isNotEmpty()) "换个筛选条件看看。" else "站点在这个分类下没有返回内容。",
-                                    tone = Tone.Neutral, shape = MaterialShapes.Puffy,
-                                    primary = if (selected != defaults && selected.isNotEmpty()) "清除筛选" to onReset else null,
-                                )
-                            }
-                        }
-                        else -> {
-                            // 已有内容时刷新失败只补一行错误，不清空列表（设计稿 S03 / S20 分级错误）
-                            if (state.error != null) item(span = { GridItemSpan(maxLineSpan) }, key = "#refreshError") {
-                                InlineError("这个分类没刷新出来", state.error, onRetry)
-                            }
-                            itemsIndexed(state.items.firstItems(shown), key = { i, it -> "${it.vodId}#$i" }, contentType = { _, _ -> if (list) "vodList" else ListTypes.VodCard }) { i, item ->
-                                val cardStyle = if (list) ListCardStyle else style
-                                if (reveal.shows(i) || isOpenedPoster(item.vodId)) {
-                                    VodCard(
-                                        item, onClick = { onItem(item) }, style = cardStyle,
-                                        onLongClick = if (list && !item.isFolder) onItemLongClick?.let { cb -> { cb(item) } } else null,
-                                    )
-                                } else {
-                                    VodCardPlaceholder(cardStyle)
-                                }
-                            }
-                            if (shown >= state.items.size) item(span = { GridItemSpan(maxLineSpan) }, key = "#footer") {
-                                PagingFooter(state, onLoadMore)
+                        if (shown >= state.items.size) item(span = { GridItemSpan(maxLineSpan) }, key = "#footer") {
+                            Box(Modifier.focusRequester(follow.button)) {
+                                if (state.loadingMore) follow.Holder()
+                                PagingFooter(state, onLoadMore = { follow.start(state.items.size); onLoadMore() })
                             }
                         }
                     }
@@ -546,7 +554,7 @@ private fun TvFilterBar(
                         Spacer(Modifier.width(10.dp))
                         KeyHint("返回", "收起")
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onReset) { Text("重置") }
+                        TextButton(onClick = onReset, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("重置") }
                         val info = when {
                             state.loading -> "正在按新条件刷新…"
                             state.loaded && !state.hasMore -> "${state.items.size} 部"
