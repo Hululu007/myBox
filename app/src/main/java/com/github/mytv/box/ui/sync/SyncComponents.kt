@@ -59,6 +59,7 @@ import com.github.mytv.box.ui.components.AmbientScaffold
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.GlassFieldShape
 import com.github.mytv.box.ui.components.glassFieldColors
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.panelRowFocus
@@ -289,7 +290,7 @@ internal fun DeviceNameDialog(current: String, placeholder: String, onSave: (Str
                     text, { text = it.take(40) }, singleLine = true,
                     placeholder = { Text(placeholder) },
                     shape = GlassFieldShape, colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tvDpadExit(),
                 )
                 Text("留空就用型号：$placeholder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

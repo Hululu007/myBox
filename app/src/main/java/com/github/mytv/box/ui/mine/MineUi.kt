@@ -140,7 +140,7 @@ fun GlassSearchField(
             focusedContainerColor = container, unfocusedContainerColor = container, disabledContainerColor = container,
             focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
         ),
-        modifier = fieldModifier.fillMaxWidth().height(56.dp).then(if (tv) Modifier.tvDpadExit(right = true) else Modifier),
+        modifier = fieldModifier.fillMaxWidth().height(56.dp).tvDpadExit(right = true),
     ) }
 }
 

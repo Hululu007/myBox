@@ -161,6 +161,7 @@ import kotlin.math.roundToInt
 import com.github.mytv.box.ui.components.GlassAlertDialog
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.components.GlassFieldShape
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.vod.menuFocus
 
 @Serializable
@@ -1065,11 +1066,11 @@ fun EditDialog(sub: Subscription, onDismiss: () -> Unit, onSave: (String, String
             Column(Modifier.widthIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextField(
                     name, { name = it }, label = { Text("名称") }, singleLine = true,
-                    shape = GlassFieldShape, colors = glassFieldColors(), modifier = Modifier.fillMaxWidth(),
+                    shape = GlassFieldShape, colors = glassFieldColors(), modifier = Modifier.fillMaxWidth().tvDpadExit(),
                 )
                 TextField(
                     url, { url = it }, label = { Text("配置地址") }, singleLine = true,
-                    shape = GlassFieldShape, colors = glassFieldColors(), modifier = Modifier.fillMaxWidth(),
+                    shape = GlassFieldShape, colors = glassFieldColors(), modifier = Modifier.fillMaxWidth().tvDpadExit(),
                 )
                 ConfigUrls.hints(url).forEach { Text(it.text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = MaterialTheme.colorScheme.primary) }
                 Spacer(Modifier.height(4.dp))

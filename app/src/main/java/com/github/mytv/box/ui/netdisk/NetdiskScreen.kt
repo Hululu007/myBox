@@ -71,6 +71,7 @@ import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.theme.glass
@@ -466,7 +467,7 @@ private fun CookieDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it; error = null },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tvDpadExit(),
                     minLines = 3,
                     maxLines = 6,
                     placeholder = { Text("粘贴 Cookie 或 token") },

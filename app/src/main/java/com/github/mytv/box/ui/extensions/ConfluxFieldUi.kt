@@ -30,6 +30,7 @@ import com.github.mytv.box.conflux.ConfluxField
 import com.github.mytv.box.conflux.ConfluxRules
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.vod.menuFocus
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.serialization.json.JsonElement
@@ -85,7 +86,7 @@ private fun ConfluxFieldRow(field: ConfluxField, value: JsonElement?, onChange: 
             OutlinedTextField(
                 value = textOf(value),
                 onValueChange = { onChange(JsonPrimitive(it)) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvDpadExit(),
                 label = { Text(field.title + if (field.required) " *" else "") },
                 supportingText = field.description?.let { { Text(it) } },
                 singleLine = true,
@@ -144,7 +145,7 @@ fun ConfluxUrlDialog(
                 label = { Text(label) },
                 placeholder = { Text("https://…") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tvDpadExit(),
             )
         },
         confirmButton = {

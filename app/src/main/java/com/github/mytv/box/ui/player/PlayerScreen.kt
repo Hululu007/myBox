@@ -899,10 +899,9 @@ private fun PlayerContent(
             if (ui.autoChange != null) return@handler false
             if (tvRow) {
                 if (code == AndroidKeyEvent.KEYCODE_DPAD_UP) {
-                    if (down) {
-                        tvRow = false
-                        poke()
-                    }
+                    // 抬起时才收：按下就收的话，抬起那一下会落到下面的分支，当成画面上的「上」再弹出线路面板
+                    if (up) tvRow = false
+                    poke()
                     return@handler true
                 }
                 if (code == AndroidKeyEvent.KEYCODE_MENU) {

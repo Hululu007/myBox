@@ -1359,7 +1359,7 @@ private fun CatalogSearchSheet(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { vm.runSearch() }),
-                    modifier = Modifier.weight(1f).then(if (LocalIsTv.current) Modifier.tvDpadExit() else Modifier),
+                    modifier = Modifier.weight(1f).tvDpadExit(),
                 )
                 Button(onClick = vm::runSearch, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("搜索") }
             }

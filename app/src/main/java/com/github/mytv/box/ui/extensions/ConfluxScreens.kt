@@ -58,6 +58,7 @@ import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelDivider
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.navigation.ConfluxInstanceRoute
 import com.github.mytv.box.ui.navigation.ConfluxPackageRoute
 import com.github.mytv.box.ui.navigation.ConfluxParamsRoute
@@ -554,7 +555,7 @@ fun ConfluxInstanceScreen(
                             OutlinedTextField(
                                 value = title,
                                 onValueChange = { title = it },
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).tvDpadExit(),
                                 label = { Text("看板标题（可留空）") },
                                 supportingText = { Text("留空时用扩展声明里的标题") },
                                 singleLine = true,

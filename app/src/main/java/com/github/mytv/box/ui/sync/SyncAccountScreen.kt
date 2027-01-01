@@ -178,7 +178,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (tv) PhoneHint { nav.replace(SyncTvSetupRoute) }
             // 不挂 tvDpadExit 的话，焦点停在服务器地址上，走不到下面的密码框和「显示」
-            val fieldModifier = Modifier.fillMaxWidth().then(if (tv) Modifier.tvDpadExit() else Modifier)
+            val fieldModifier = Modifier.fillMaxWidth().tvDpadExit()
             ExactFocusSize {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SyncBackendKind.entries.forEachIndexed { i, k ->
@@ -303,7 +303,7 @@ private fun SecretField(value: String, onChange: (String) -> Unit, label: String
         trailingIcon = inside,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         shape = GlassFieldShape, colors = glassFieldColors(),
-        modifier = fieldModifier.fillMaxWidth().then(if (LocalIsTv.current) Modifier.tvDpadExit(right = true) else Modifier),
+        modifier = fieldModifier.fillMaxWidth().tvDpadExit(right = true),
     )
 }
 

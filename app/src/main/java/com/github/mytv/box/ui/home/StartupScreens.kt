@@ -506,7 +506,7 @@ private fun KeyDialog(name: String, initial: String, onDismiss: () -> Unit, onSu
                 ) { fieldModifier, inside -> TextField(
                     value = key, onValueChange = { key = it.trim() },
                     label = { Text("密钥") }, singleLine = true,
-                    modifier = fieldModifier.fillMaxWidth().then(if (LocalIsTv.current) Modifier.tvDpadExit(right = true) else Modifier),
+                    modifier = fieldModifier.fillMaxWidth().tvDpadExit(right = true),
                     shape = if (LocalIsTv.current) TextFieldDefaults.shape else GlassFieldShape, colors = glassFieldColors(),
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = inside,

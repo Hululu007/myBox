@@ -41,6 +41,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import com.github.mytv.box.conflux.ConfluxField
 import com.github.mytv.box.remote.dlna.DlnaDevice
 import com.github.mytv.box.tvbox.live.EpgProgramme
 import com.github.mytv.box.ui.cast.CastMiniBar
@@ -48,6 +49,7 @@ import com.github.mytv.box.ui.cast.DlnaCast
 import com.github.mytv.box.ui.components.GlassPanel
 import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.RevealButton
+import com.github.mytv.box.ui.extensions.ConfluxFieldPanel
 import com.github.mytv.box.ui.library.common.FocusListRow
 import com.github.mytv.box.ui.library.common.LibTextField
 import com.github.mytv.box.ui.live.ProgrammeRow
@@ -271,6 +273,30 @@ class TvRowActionsTest {
         press(Key.DirectionCenter)
         assertEquals(listOf("播放", "取消"), done)
     }
+
+    /** 单行输入框：按「下」走到下一个，按「上」能回来。 */
+    @Test
+    fun moduleParamFieldsCanBeLeft() {
+        show { ConfluxFieldPanel(moduleFields, emptyMap(), {}) }
+        field("地区").requestFocus()
+        press(Key.DirectionDown)
+        field("语言").assertIsFocused()
+        press(Key.DirectionUp)
+        field("地区").assertIsFocused()
+    }
+
+    /** 手机上接了实体键盘：「下」还是输入框自己的键，焦点不动。 */
+    @Test
+    fun phoneFieldsKeepArrowKeys() {
+        show(tv = false) { ConfluxFieldPanel(moduleFields, emptyMap(), {}) }
+        field("地区").requestFocus()
+        press(Key.DirectionDown)
+        field("地区").assertIsFocused()
+    }
+
+    private val moduleFields = listOf(ConfluxField("region", "地区"), ConfluxField("lang", "语言"))
+
+    private fun field(label: String) = compose.onNode(hasSetTextAction() and hasText(label))
 
     @Composable
     private fun PanelRows(list: List<String> = names) = list.forEachIndexed { i, name ->

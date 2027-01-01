@@ -196,13 +196,15 @@ fun RequestTvFocus(requester: FocusRequester, key: Any? = Unit) {
 }
 
 /**
- * 电视上给单行输入框用：遥控器按上/下时离开输入框，把焦点交给上/下面的控件。不挂的话焦点会一直留在输入框里，
+ * 电视上给输入框用：遥控器按上/下时离开输入框，把焦点交给上/下面的控件。不挂的话焦点会一直留在输入框里，
  * 只能靠系统键盘上的「下一项」出去。键盘开着时方向键归键盘用，按键到不了这里。
  *
  * [right] 给右边有按钮的输入框（见 [RowWithActions]）：按「右」也离开。接了实体键盘时不算，「右」还是移动光标。
+ * 手机上什么都不做。
  */
 @Composable
 fun Modifier.tvDpadExit(right: Boolean = false): Modifier {
+    if (!LocalIsTv.current) return this
     val manager = LocalFocusManager.current
     return onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

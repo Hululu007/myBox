@@ -75,6 +75,7 @@ import com.github.mytv.box.harness.HarnessSession
 import com.github.mytv.box.harness.ImageAttachment
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.components.GlassFieldShape
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -274,7 +275,7 @@ fun HarnessComposer(
                 TextField(
                     value = chat.draft,
                     onValueChange = session::setDraft,
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).tvDpadExit(),
                     placeholder = {
                         Text(
                             if (tv) "问 myBox：怎么调字幕、哪部片源能用…" else "问 myBox，或说一句（识别后可修改再发送）",

@@ -1,5 +1,6 @@
 package com.github.mytv.box.ui.library
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.mytv.box.AppContainer
@@ -59,6 +62,7 @@ fun LibraryScreen(container: AppContainer, nav: Navigator) {
     var embyAmbient by remember { mutableStateOf<String?>(null) }
     val current = Segment.entries.firstOrNull { it.key == segment } ?: Segment.Servers
     val tv = LocalIsTv.current
+    val tabs = remember { Segment.entries.associateWith { FocusRequester() } }
 
     fun select(s: Segment) {
         segment = s.key
@@ -80,12 +84,13 @@ fun LibraryScreen(container: AppContainer, nav: Navigator) {
     ) { padding ->
         // 内容各自滚动；顶部接在标题栏下面，底部的 padding 交给各分段的列表（手机上含浮动底栏）
         val bottom = padding.calculateBottomPadding()
-        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
+        // 自成一组：从内容按「上」先找组里的页签。不分组的话，页签离得远时系统会选更近的侧边导航
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).focusGroup()) {
             if (tv) {
                 // 设计稿 S16：顶部是「媒体服务器 | NAS、网盘与本地」页签，S21 再加「影视库」
                 PrimaryScrollableTabRow(selectedTabIndex = current.ordinal, edgePadding = horizontalGutter(), containerColor = Color.Transparent) {
                     Segment.entries.forEach { s ->
-                        Tab(selected = s == current, onClick = { select(s) }, text = { Text(s.label, maxLines = 1) }, modifier = Modifier.menuFocus())
+                        Tab(selected = s == current, onClick = { select(s) }, text = { Text(s.label, maxLines = 1) }, modifier = Modifier.focusRequester(tabs.getValue(s)).menuFocus())
                     }
                 }
             } else {
@@ -100,7 +105,11 @@ fun LibraryScreen(container: AppContainer, nav: Navigator) {
             when (current) {
                 Segment.Servers -> EmbyHomeSection(container, nav, bottomPadding = bottom, onAmbient = { embyAmbient = it })
                 Segment.Drives -> DrivesSection(container, nav, bottomPadding = bottom)
-                Segment.Library -> LibraryWall(container, nav, rootId = null, onGoDrives = { select(Segment.Drives) }, bottomPadding = bottom)
+                Segment.Library -> LibraryWall(container, nav, rootId = null, bottomPadding = bottom, onGoDrives = {
+                    // 「去选文件夹」跟着影视库一起消失，焦点先交给要去的页签，不然会掉到侧边导航上
+                    if (tv) tabs.getValue(Segment.Drives).requestFocus()
+                    select(Segment.Drives)
+                })
             }
         }
     }

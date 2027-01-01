@@ -534,7 +534,7 @@ private fun TextDialog(item: TextItem, dismiss: () -> Unit) {
                     colors = glassFieldColors(),
                     supportingText = error?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).then(if (LocalIsTv.current) Modifier.tvDpadExit() else Modifier),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).tvDpadExit(),
                 )
             }
         },

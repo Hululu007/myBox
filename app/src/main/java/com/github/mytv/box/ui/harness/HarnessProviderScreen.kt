@@ -65,6 +65,7 @@ import com.github.mytv.box.ui.components.PanelRow
 import com.github.mytv.box.ui.components.SectionTitle
 import com.github.mytv.box.ui.components.glassFieldColors
 import com.github.mytv.box.ui.components.shelfScroll
+import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.ExactFocusSize
@@ -455,7 +456,7 @@ private fun ProviderForm(
                 OutlinedTextField(
                     value = keyInput,
                     onValueChange = { keyInput = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tvDpadExit(),
                     label = { Text("API Key") },
                     placeholder = {
                         Text(
@@ -604,7 +605,7 @@ private fun ProviderField(
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.tvDpadExit(),
         label = { Text(label) },
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         singleLine = true,
