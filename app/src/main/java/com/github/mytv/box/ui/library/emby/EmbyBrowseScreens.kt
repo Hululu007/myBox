@@ -72,6 +72,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import com.github.mytv.box.ui.components.RequestTvFocus
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 
@@ -789,9 +790,10 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                 is Load.Ready -> {
                     val versions = s.value.versions
                     val chosen = versions.firstOrNull { it.source.id == sourceId } ?: s.value.preferred ?: versions.firstOrNull()
-                    // 电视：面板打开时没有东西拿着焦点，信息读到后落在选中的版本上
+                    // 电视：面板打开时没有东西拿着焦点，信息读到后落在选中的版本上；没有一个能播时单选钮和「播放」都是灰的，落在音轨上
                     val first = remember { FocusRequester() }
-                    LaunchedEffect(Unit) { if (tv) runCatching { first.requestFocus() } }
+                    val firstSpot = Modifier.focusRequester(first)
+                    RequestTvFocus(first)
                     SectionTitle("版本")
                     versions.forEach { v ->
                         // 手机（设计稿 `.ver-opt`）：每个版本一块 22 dp 圆角的半透明底，选中的换成 secondaryContainer
@@ -804,7 +806,7 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                                     .padding(top = 8.dp, bottom = 8.dp, end = 16.dp),
                             ),
                         ) {
-                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null, modifier = (if (v == chosen) Modifier.focusRequester(first) else Modifier).tvFocus(CircleShape))
+                            RadioButton(selected = v == chosen, onClick = { sourceId = v.source.id; audio = null; subtitle = null }, enabled = v.playMethod != null, modifier = (if (v == chosen && v.playMethod != null) firstSpot else Modifier).tvFocus(CircleShape))
                             Column(Modifier.weight(1f)) {
                                 Text(v.label, style = MaterialTheme.typography.bodyLarge)
                                 Text(EmbyPlayer.describe(v), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -825,7 +827,7 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
                     val subIndex = subtitle ?: chosen?.source?.defaultSubtitleStreamIndex ?: -1
                     // 手机：三行放进一张玻璃面板
                     LibPanel {
-                        Picker("音轨", audios.firstOrNull { it.index == audioIndex }?.displayTitle ?: "默认", audios.map { it.index to (it.displayTitle ?: it.codec ?: "音轨 ${it.index}") }, icon = Icons.Rounded.Audiotrack) { audio = it }
+                        Picker("音轨", audios.firstOrNull { it.index == audioIndex }?.displayTitle ?: "默认", audios.map { it.index to (it.displayTitle ?: it.codec ?: "音轨 ${it.index}") }, icon = Icons.Rounded.Audiotrack, modifier = if (chosen?.playMethod == null) firstSpot else Modifier) { audio = it }
                         LibDivider()
                         Picker(
                             "字幕",
@@ -852,11 +854,12 @@ fun EmbyPlaySheet(container: AppContainer, account: EmbyAccount, item: EmbyItem,
 }
 
 @Composable
-private fun Picker(label: String, value: String, options: List<Pair<Int, String>>, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onPick: (Int) -> Unit) {
+private fun Picker(label: String, value: String, options: List<Pair<Int, String>>, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         FocusListRow(
             title = label,
+            modifier = modifier,
             subtitle = value,
             leading = icon?.let { { Icon(it, null) } },
             onClick = { if (options.isNotEmpty()) open = true },
