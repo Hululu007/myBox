@@ -111,6 +111,14 @@ internal fun Modifier.keepVerticalFocusInside(): Modifier = focusProperties {
     }
 }.focusGroup()
 
+/**
+ * 横贯整页的一排（页签、频道、筛选）：下面的内容按「左」不进来，继续往外找，也就是去侧栏。
+ * 下面只有居中的一个按钮时（「重试」「添加服务器」），几何上最近的是这一排里偏左的那个：首页会停在别的频道上，400 ms 后整页换掉。
+ */
+internal fun Modifier.skipLeftFromBelow(): Modifier = focusProperties {
+    onEnter = { if (requestedFocusDirection == FocusDirection.Left) cancelFocusChange() }
+}.focusGroup()
+
 private val PanelRowInset = 4.dp
 private val PanelRowShape = RoundedCornerShape(Space.Panel - PanelRowInset)
 

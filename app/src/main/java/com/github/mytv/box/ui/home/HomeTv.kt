@@ -353,9 +353,12 @@ private fun TvChannelRow(
         modifier.fillMaxWidth().padding(vertical = 4.dp)
             .focusProperties {
                 onEnter = {
-                    val vertical = requestedFocusDirection == FocusDirection.Up || requestedFocusDirection == FocusDirection.Down
-                    // 当前频道滚出了屏幕时没有节点可落，保持默认去处
-                    if (vertical) runCatching { current.requestFocus() }
+                    when (requestedFocusDirection) {
+                        // 当前频道滚出了屏幕时没有节点可落，保持默认去处
+                        FocusDirection.Up, FocusDirection.Down -> runCatching { current.requestFocus() }
+                        // 出错页的「重试」按「左」是要去侧栏，见 [skipLeftFromBelow]
+                        FocusDirection.Left -> cancelFocusChange()
+                    }
                 }
             }
             .focusGroup(),

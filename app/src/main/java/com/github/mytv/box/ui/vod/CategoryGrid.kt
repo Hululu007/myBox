@@ -514,7 +514,7 @@ private fun TvFilterBar(
             try { focus.requestFocus() } catch (_: IllegalStateException) {}
         }
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+    Column(Modifier.skipLeftFromBelow().fillMaxWidth().padding(bottom = 4.dp)) {
         Surface(
             onClick = onToggle, shape = shape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,

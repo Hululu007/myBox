@@ -2,6 +2,7 @@ package com.github.mytv.box.ui.vod
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import com.github.mytv.box.data.TvNavLayout
 import com.github.mytv.box.ui.TvNavigationRail
 import com.github.mytv.box.ui.components.backKeyToHandler
 import com.github.mytv.box.ui.library.common.LibTextField
+import com.github.mytv.box.ui.navigation.LibraryRoute
 import com.github.mytv.box.ui.navigation.MineRoute
 import com.github.mytv.box.ui.player.ActionRow
 import com.github.mytv.box.ui.player.AutoChangeOverlay
@@ -112,6 +114,40 @@ class TvPanelKeysTest {
         press("片源", Key.DirectionLeft, "我的")
         press("我的", Key.DirectionUp, "媒体库")
         press("直播", Key.DirectionRight, "片源")
+    }
+
+    /** 页签下面只有居中的一个按钮（「添加服务器」「重试」）：按「左」直接到侧栏，原来先斜着跳到上面的页签。 */
+    @Test
+    fun leftSkipsTheRowAbove() {
+        show {
+            Row(Modifier.fillMaxSize()) {
+                TvNavigationRail(TvNavLayout.defaults(), LibraryRoute, hasUpdate = false, onClick = {}, onLongClick = {})
+                Box(Modifier.weight(1f).fillMaxHeight().keepVerticalFocusInside()) {
+                    Column(Modifier.fillMaxSize().focusGroup()) {
+                        Row(Modifier.skipLeftFromBelow()) {
+                            TextButton({}) { Text("页签一") }
+                            TextButton({}) { Text("页签二") }
+                        }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { TextButton({}) { Text("添加") } }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("添加").requestFocus()
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused()).assert(hasAnyDescendant(hasContentDescription("媒体库")) or hasContentDescription("媒体库"))
+        // 页签之间左右走、上下进出照旧
+        compose.onNodeWithText("添加").requestFocus()
+        press(Key.DirectionUp)
+        compose.onNode(isFocused()).assert(hasText("页签二"))
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused()).assert(hasText("页签一"))
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused()).assert(hasAnyDescendant(hasContentDescription("媒体库")) or hasContentDescription("媒体库"))
+        press(Key.DirectionRight)
+        compose.onNode(isFocused()).assert(hasText("页签一"))
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasText("添加"))
     }
 
     /** 播放页：底下是功能行，面板盖在上面。走到最后一项再按「下」，原来焦点跑到被面板挡住的按钮上。 */
