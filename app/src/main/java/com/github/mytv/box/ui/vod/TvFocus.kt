@@ -4,17 +4,24 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusEventModifierNode
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -118,6 +125,32 @@ internal fun Modifier.keepVerticalFocusInside(): Modifier = focusProperties {
 internal fun Modifier.skipLeftFromBelow(): Modifier = focusProperties {
     onEnter = { if (requestedFocusDirection == FocusDirection.Left) cancelFocusChange() }
 }.focusGroup()
+
+/**
+ * 表单底下「测试连接 … 取消　连接」这一排：从上面按「下」进来停在主按钮 [primary] 上。
+ * 几何上最近的常常是「取消」「忽略」，顺手一按，刚填好的就没了。主按钮还按不了时照旧走最近的。
+ */
+internal fun Modifier.enterAt(primary: FocusRequester): Modifier = focusProperties {
+    onEnter = { if (requestedFocusDirection == FocusDirection.Down) runCatching { primary.requestFocus() } }
+}.focusGroup()
+
+/**
+ * 按下以后，上面会冒出一行结果、进度或错误（[shown]）的按钮：被挤下去了就跟着滚，
+ * 不然焦点还在上面，按钮却被屏幕底边切掉一半。只管电视，而且焦点在这里时才滚。
+ */
+@Composable
+internal fun Modifier.stayInView(vararg shown: Any?): Modifier {
+    if (!LocalIsTv.current) return this
+    val bring = remember { BringIntoViewRequester() }
+    val focused = remember { booleanArrayOf(false) }
+    LaunchedEffect(*shown) {
+        if (!focused[0]) return@LaunchedEffect
+        // 等这一行排好版，位置才是准的
+        withFrameNanos {}
+        bring.bringIntoView()
+    }
+    return bringIntoViewRequester(bring).onFocusChanged { focused[0] = it.hasFocus }
+}
 
 private val PanelRowInset = 4.dp
 private val PanelRowShape = RoundedCornerShape(Space.Panel - PanelRowInset)

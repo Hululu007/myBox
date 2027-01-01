@@ -122,6 +122,7 @@ import com.github.mytv.box.ui.library.common.phoneDp
 import com.github.mytv.box.ui.library.common.phoneGlass
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
+import com.github.mytv.box.ui.vod.stayInView
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -522,11 +523,13 @@ fun LibraryNfoScreen(container: AppContainer, nav: Navigator, route: LibraryNfoR
                     }
                     done?.let { Text("写好了 $it 部。以后刮削到新影片也会一起写。", color = MaterialTheme.colorScheme.primary) }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.stayInView(progress == null, done, error).padding(top = 8.dp)) {
                         TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text(if (done != null) "完成" else "先不写") }
                         if (done == null) {
                             Button(
                                 onClick = {
+                                    if (progress != null) return@Button
+                                    error = null
                                     progress = 0 to plan0.itemCount
                                     scope.launch {
                                         runCatching { repo.writeNfo(route.rootId) { d, t -> progress = d to t } }
@@ -535,7 +538,7 @@ fun LibraryNfoScreen(container: AppContainer, nav: Navigator, route: LibraryNfoR
                                         progress = null
                                     }
                                 },
-                                enabled = plan0.unwritable == null && plan0.itemCount > 0 && progress == null,
+                                enabled = plan0.unwritable == null && plan0.itemCount > 0 && notBusy(progress != null),
                                 modifier = Modifier.tvFocus(RoundedCornerShape(50)),
                             ) { Text("写入 ${plan0.itemCount} 部") }
                         }
@@ -631,7 +634,7 @@ fun LibrarySettingsScreen(container: AppContainer, nav: Navigator) {
                     LibTextField(apiBase, { apiBase = it; result = null; saved = false }, singleLine = true, label = { Text("接口地址") }, placeholder = { Text(TmdbConfig.DEFAULT_API_BASE) }, supportingText = { Text("国内直连常常不通时，可以换成自己的反向代理") }, modifier = Modifier.fillMaxWidth())
                     LibTextField(imageBase, { imageBase = it; saved = false }, singleLine = true, label = { Text("图片地址") }, placeholder = { Text(TmdbConfig.DEFAULT_IMAGE_BASE) }, modifier = Modifier.fillMaxWidth())
                     result?.let { (ok, text) -> Text(text, color = if (ok) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = textInset) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.stayInView(result), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalButton(
                             onClick = {
                                 if (testing) return@FilledTonalButton

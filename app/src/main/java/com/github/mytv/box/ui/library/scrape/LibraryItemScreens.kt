@@ -172,6 +172,8 @@ import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.ExactFocusSize
 import com.github.mytv.box.ui.vod.QrCode
+import com.github.mytv.box.ui.vod.enterAt
+import com.github.mytv.box.ui.vod.stayInView
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
@@ -1036,7 +1038,8 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                     else act { repo.resolveManually(u, query, year.toIntOrNull(), asShow) }
                 }
                 Column {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                val primary = remember { FocusRequester() }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.stayInView(error).enterAt(primary).padding(top = 12.dp)) {
                     if (hasTmdb == true) {
                         TextButton(onClick = { linkDialog = true }, modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             Icon(Icons.Rounded.Link, null)
@@ -1053,7 +1056,7 @@ fun LibraryMatchScreen(container: AppContainer, nav: Navigator, route: LibraryMa
                     }
                     Spacer(Modifier.weight(1f))
                     if (route.queue && queue.size > 1) TextButton(onClick = ::next, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("下一个") }
-                    if (tv) Button(onClick = confirm, enabled = canConfirm, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("确定") }
+                    if (tv) Button(onClick = confirm, enabled = canConfirm, modifier = Modifier.focusRequester(primary).tvFocus(RoundedCornerShape(50))) { if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("确定") }
                 }
                 // 手机（设计稿 S21）：「确定」占满一行放在最下面
                 if (!tv) {

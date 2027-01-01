@@ -138,7 +138,9 @@ import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.theme.Space
 import com.github.mytv.box.ui.vod.QrCode
+import com.github.mytv.box.ui.vod.enterAt
 import com.github.mytv.box.ui.vod.menuFocus
+import com.github.mytv.box.ui.vod.stayInView
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -763,7 +765,7 @@ fun DriveSmbLoginScreen(container: AppContainer, nav: Navigator, route: DriveSmb
                         }
                     }
                     if (result == null) {
-                        Button(onClick = ::connect, enabled = notBusy(busy) && (guest || username.isNotBlank()), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
+                        Button(onClick = ::connect, enabled = notBusy(busy) && (guest || username.isNotBlank()), modifier = Modifier.stayInView(error).fillMaxWidth().padding(top = 8.dp).then(if (tv) Modifier else Modifier.height(52.dp)).tvFocus(RoundedCornerShape(50))) {
                             if (busy) LoadingIndicator(Modifier.size(20.dp)) else Text("登录并列出共享")
                         }
                     }
@@ -958,7 +960,8 @@ fun DriveFormScreen(container: AppContainer, nav: Navigator, route: DriveFormRou
                             Text(text, color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val primary = remember { FocusRequester() }
+                    Row(Modifier.stayInView(result).enterAt(primary), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalButton(onClick = { test() }, enabled = url.isNotBlank() && notBusy(testing), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                             if (testing) LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null)
                             Spacer(Modifier.width(6.dp))
@@ -966,7 +969,7 @@ fun DriveFormScreen(container: AppContainer, nav: Navigator, route: DriveFormRou
                         }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
-                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && notBusy(testing), modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("保存") }
+                        Button(onClick = { if (result?.first == true) save() else test { save() } }, enabled = url.isNotBlank() && notBusy(testing), modifier = Modifier.focusRequester(primary).tvFocus(RoundedCornerShape(50))) { Text("保存") }
                     }
                 }
             }

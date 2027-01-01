@@ -18,6 +18,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.github.mytv.box.ui.components.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -59,6 +61,8 @@ import com.github.mytv.box.ui.components.tvDpadExit
 import com.github.mytv.box.ui.navigation.Navigator
 import com.github.mytv.box.ui.theme.LocalIsTv
 import com.github.mytv.box.ui.vod.ExactFocusSize
+import com.github.mytv.box.ui.vod.enterAt
+import com.github.mytv.box.ui.vod.stayInView
 import com.github.mytv.box.ui.vod.tvFocus
 import kotlinx.coroutines.launch
 
@@ -268,7 +272,8 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                     Text("去系统设置打开「附近的设备」权限")
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val primary = remember { FocusRequester() }
+            Row(Modifier.stayInView(result).enterAt(primary), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { test() }, enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
                     if (busy == "正在测试连接…") LoadingIndicator(Modifier.size(20.dp)) else Icon(Icons.Rounded.NetworkCheck, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
@@ -276,7 +281,7 @@ fun SyncAccountScreen(container: AppContainer, nav: Navigator, kind: String) {
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = nav::back, modifier = Modifier.tvFocus(RoundedCornerShape(50))) { Text("取消") }
-                Button(onClick = { connect() }, enabled = notBusy(busy != null), modifier = Modifier.tvFocus(RoundedCornerShape(50))) {
+                Button(onClick = { connect() }, enabled = notBusy(busy != null), modifier = Modifier.focusRequester(primary).tvFocus(RoundedCornerShape(50))) {
                     if (busy == "正在连接…") {
                         LoadingIndicator(Modifier.size(20.dp)); Spacer(Modifier.width(6.dp))
                     }

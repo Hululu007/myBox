@@ -7,10 +7,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Text
@@ -148,6 +153,36 @@ class TvPanelKeysTest {
         compose.onNode(isFocused()).assert(hasText("页签一"))
         press(Key.DirectionDown)
         compose.onNode(isFocused()).assert(hasText("添加"))
+    }
+
+    /** 表单底下那排按钮：按「下」进来停在「连接」，不停在正中间的「取消」；上面冒出一行错误，按钮跟着滚，不被屏幕底边切掉。 */
+    @Test
+    fun formButtonsStartAtPrimaryAndStayInView() {
+        var error by mutableStateOf<String?>(null)
+        show {
+            val primary = remember { FocusRequester() }
+            Column(Modifier.fillMaxWidth().height(300.dp).verticalScroll(rememberScrollState())) {
+                Box(Modifier.fillMaxWidth().height(250.dp).testTag("目录").focusable())
+                error?.let { Text(it, Modifier.height(40.dp)) }
+                Row(Modifier.stayInView(error).enterAt(primary)) {
+                    TextButton({}) { Text("测试连接") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton({}) { Text("取消") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton({ error = "连不上" }, Modifier.focusRequester(primary)) { Text("连接") }
+                }
+            }
+        }
+        compose.onNodeWithTag("目录").requestFocus()
+        press(Key.DirectionDown)
+        compose.onNode(isFocused()).assert(hasText("连接"))
+        press(Key.DirectionLeft)
+        compose.onNode(isFocused()).assert(hasText("取消"))
+        press(Key.DirectionRight)
+        press(Key.DirectionCenter)
+        compose.onNodeWithText("连不上").assertExists()
+        val button = compose.onNode(isFocused()).assert(hasText("连接")).fetchSemanticsNode()
+        assertEquals(button.size.height.toFloat(), button.boundsInRoot.height, 1f)
     }
 
     /** 播放页：底下是功能行，面板盖在上面。走到最后一项再按「下」，原来焦点跑到被面板挡住的按钮上。 */
