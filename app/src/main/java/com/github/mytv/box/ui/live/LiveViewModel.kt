@@ -7,6 +7,7 @@ import com.github.mytv.box.data.ConfigState
 import com.github.mytv.box.data.LiveChannelKey
 import com.github.mytv.box.data.LiveRepository
 import com.github.mytv.box.data.LocalFileAccess
+import com.github.mytv.box.data.UserLive
 import com.github.mytv.box.data.UserLiveSources
 import com.github.mytv.box.diag.AppLog
 import com.github.mytv.box.diag.Redactor
@@ -24,6 +25,7 @@ import com.github.mytv.box.tvbox.live.LiveSource
 import com.github.mytv.box.tvbox.live.Timeshift
 import com.github.mytv.box.ui.player.PlayableMedia
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -130,15 +132,25 @@ data class LiveUi(
  * 直播页与直播播放页共用的数据：直播源、分组 / 频道、收藏与最近、加锁分组、正在播放的频道和线路、
  * 现在 / 下一个节目、节目单和回看地址。播放器本身在界面里。
  */
-class LiveViewModel(
-    private val c: AppContainer,
+class LiveViewModel internal constructor(
+    private val repo: LiveRepository,
+    /** 配置里的 `lives[]`（或推送来替换它的那份），和用户自己添加的。 */
+    sources: Flow<Pair<List<Live>, List<UserLive>>>,
     /** 指定的频道（全屏播放页）；null 时恢复上次看的频道。 */
     private val start: LiveChannelKey? = null,
     private val startLiveIndex: Int? = null,
     /** 非 0 时进页面后回看 [start] 频道这个开始时间的节目（找不到节目就照常播直播）。 */
     private val startCatchupMs: Long = 0L,
 ) : ViewModel() {
-    private val repo: LiveRepository = c.live
+    constructor(c: AppContainer, start: LiveChannelKey? = null, startLiveIndex: Int? = null, startCatchupMs: Long = 0L) : this(
+        c.live,
+        // 单独设置了直播地址（手机推送、管理网页「设为直播源」）时替换配置里的 lives[]
+        combine(c.sources.state, c.liveApi.lives, c.userLives.lives) { s, pushed, user ->
+            (pushed ?: (s as? ConfigState.Ready)?.config?.lives.orEmpty()) to user
+        },
+        start, startLiveIndex, startCatchupMs,
+    )
+
     /** 全屏页指定的源，或仓库刚发来的选择；用一次即清掉。 */
     private var pendingLiveIndex: Int? = startLiveIndex
     private val _ui = MutableStateFlow(LiveUi())
@@ -148,13 +160,16 @@ class LiveViewModel(
     private val nowNextLoading = HashSet<String>()
     private var started = false
 
+    /** 这一页自己最后放的台。仓库里的「上次频道」跟它不一样，就是在全屏页里换的。 */
+    private var watched: LiveChannelKey? = null
+
+    /** 直播页被全屏页盖住了，见 [setCovered]。 */
+    private val covered = MutableStateFlow(false)
+
     init {
         viewModelScope.launch {
-            // 单独设置了直播地址（手机推送、管理网页「设为直播源」）时替换配置里的 lives[]；
             // 用户自己添加的直播源（设置「直播地址」、分享进来的频道列表）排在后面
-            combine(c.sources.state, c.liveApi.lives, c.userLives.lives, repo.pendingLiveIndex) { s, pushed, user, requested ->
-                Triple((pushed ?: (s as? ConfigState.Ready)?.config?.lives.orEmpty()), user, requested)
-            }.collect { (all, user, requested) ->
+            combine(sources, repo.pendingLiveIndex) { (all, user), requested -> Triple(all, user, requested) }.collect { (all, user, requested) ->
                 val items = all.mapIndexedNotNull { i, l -> if (l.url.isNotBlank() || l.groups != null || l.api != null) LiveSourceItem(i, l) else null } +
                     user.mapIndexed { i, u -> LiveSourceItem(UserLiveSources.INDEX_BASE + i, UserLiveSources.toLive(u)) }
                 val changed = items.map { it.live } != _ui.value.lives.map { it.live }
@@ -186,6 +201,34 @@ class LiveViewModel(
                 }
             }
         }
+        viewModelScope.launch {
+            combine(repo.lastChannel, covered) { last, covered -> last.takeIf { covered } }.collect { if (it != null && it != watched) follow(it) }
+        }
+    }
+
+    /**
+     * 直播页不在屏幕上了（[covered]）或又回来了。不在的时候，全屏页里换了台，小窗跟着换，返回时接着放刚才看的；
+     * 还在屏幕上时不跟，免得切换动画里两边同时连一个台。
+     */
+    fun setCovered(covered: Boolean) {
+        if (this.covered.value == covered) return
+        this.covered.value = covered
+        if (!covered) _ui.value.playing?.let { loadGuide(it.channel) }
+    }
+
+    private fun follow(last: LiveChannelKey) {
+        val s = _ui.value
+        // 列表还没加载出来：加载完自己会接上「上次频道」
+        if (s.playing == null) return
+        AppLog.i("Live", "全屏里换了台，小窗跟着换：${last.live} / ${last.group} / ${last.channel}")
+        if (s.live?.name != last.live) {
+            val item = s.lives.firstOrNull { it.live.name == last.live } ?: return
+            started = false // 换过去之后也接上次看的，而不是第一个频道
+            selectLive(item.index)
+        } else {
+            play(findRef(last.group, last.channel) ?: return)
+        }
+        watched = last
     }
 
     private fun buildGroups(playlist: LivePlaylist?, live: Live?, fav: List<LiveChannelKey>, recents: List<LiveChannelKey>): List<GroupItem> {
@@ -313,9 +356,18 @@ class LiveViewModel(
                 },
         )
         _ui.update { it.copy(playing = PlayingChannel(group, channel)) }
+        val key = LiveChannelKey(live.name, group, channel.name)
+        watched = key
+        // 盖住的时候只是跟着全屏页换：看过哪个台那边已经记了，节目单等回到屏幕上再取
+        if (covered.value) return
+        loadGuide(channel)
+        viewModelScope.launch { repo.markWatched(key) }
+    }
+
+    /** 正在放的频道的「现在 / 下一个」和今天的节目单。 */
+    private fun loadGuide(channel: LiveChannel) {
         loadNowNext(channel)
-        if (_ui.value.epgChannel == null || _ui.value.epgChannel?.name != channel.name) loadProgrammes(channel, today())
-        viewModelScope.launch { repo.markWatched(LiveChannelKey(live.name, group, channel.name)) }
+        if (_ui.value.epgChannel?.name != channel.name) loadProgrammes(channel, today())
     }
 
     /** 上下键 / 上下滑换台。 */

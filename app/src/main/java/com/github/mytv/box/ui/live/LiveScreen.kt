@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -121,6 +122,10 @@ fun LiveScreen(container: AppContainer, open: (NavKey) -> Unit) {
 
     var adding by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    DisposableEffect(vm) {
+        vm.setCovered(false)
+        onDispose { vm.setCovered(true) }
+    }
 
     // 手机底部导航浮在内容上（设计稿 2.2）；直播页的频道列表与预览窗还没铺到导航下面，先整体让出这一段
     Box(Modifier.fillMaxSize().padding(bottom = LocalBottomBarInset.current)) {
