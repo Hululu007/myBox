@@ -56,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -261,7 +262,8 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier) {
     val light = scheme.surface.luminance() > 0.5f
     val tile = if (light) scheme.inverseSurface else scheme.surfaceContainerLowest
     val placeholder = if (light) scheme.inverseOnSurface else scheme.onSurface
-    var state by remember(url) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+    val revision = LocalLogoRevision.current
+    var state by remember(url, revision) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
     Box(modifier.clip(RoundedCornerShape(8.dp)).background(tile), contentAlignment = Alignment.Center) {
         if (url.isNullOrBlank() || state !is AsyncImagePainter.State.Success) {
             Text(
@@ -269,7 +271,7 @@ fun ChannelLogo(url: String?, name: String, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Bold, maxLines = 1,
             )
         }
-        if (!url.isNullOrBlank()) {
+        if (!url.isNullOrBlank()) key(revision) {
             AsyncImage(url, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit, onState = { state = it })
         }
     }

@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -135,7 +136,12 @@ fun LiveScreen(container: AppContainer, open: (NavKey) -> Unit) {
                 primary = "添加直播地址" to { adding = true },
                 secondary = "管理订阅" to { open(SourcesRoute) },
             )
-            else -> LiveContent(container, vm, ui, settings, sniffer, open, onAddLive = { adding = true })
+            else -> {
+                val logos = rememberLogoAccess(container.live, ui.playlist)
+                CompositionLocalProvider(LocalLogoRevision provides logos.revision) {
+                    LiveContent(container, vm, ui, settings, sniffer, logos, open, onAddLive = { adding = true })
+                }
+            }
         }
     }
     if (adding) {
@@ -155,6 +161,7 @@ private fun LiveContent(
     ui: LiveUi,
     settings: PlayerSettings,
     sniffer: Sniffer,
+    logos: LogoAccess,
     open: (NavKey) -> Unit,
     onAddLive: () -> Unit,
 ) {
@@ -470,6 +477,7 @@ private fun LiveContent(
                         }
                         GlassIconButton(Icons.Rounded.Search, "搜索频道", { searching = !searching; if (!searching) query = "" }, Modifier.padding(start = 10.dp))
                     }
+                    LogoAccessHint(logos, Modifier.padding(start = Space.Page, end = 8.dp))
                     Row(Modifier.fillMaxWidth().weight(1f)) {
                         if (query.isBlank()) groupList(Modifier.width(112.dp).fillMaxHeight())
                         channelList(
@@ -501,6 +509,7 @@ private fun LiveContent(
                         )
                     }
                 }
+                LogoAccessHint(logos, Modifier.padding(horizontal = 16.dp))
                 Row(Modifier.focusRequester(follow.area).fillMaxWidth().weight(1f)) {
                     groupList(Modifier.width(if (tv) 200.dp else 180.dp).fillMaxHeight())
                     channelList(Modifier.weight(1f).fillMaxHeight().then(if (tv) Modifier else Modifier.glass(PanelShape)), true)

@@ -1,11 +1,13 @@
 package com.github.mytv.box.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.github.mytv.box.tvbox.Live
 import com.github.mytv.box.tvbox.LocalFiles
+import com.github.mytv.box.tvbox.live.ChannelLogos
 import com.github.mytv.box.tvbox.live.EpgLoader
 import com.github.mytv.box.tvbox.live.EpgNowNext
 import com.github.mytv.box.tvbox.live.EpgProgramme
@@ -14,11 +16,13 @@ import com.github.mytv.box.tvbox.live.EpgTemplates
 import com.github.mytv.box.tvbox.live.LiveChannel
 import com.github.mytv.box.tvbox.live.LiveLoader
 import com.github.mytv.box.tvbox.live.LivePlaylist
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -69,6 +73,7 @@ class LiveRepository(private val context: Context, private val http: MediaHttp) 
         val recents = stringPreferencesKey("recents")
         val last = stringPreferencesKey("last_live_channel_name")
         val passwords = stringPreferencesKey("group_passwords")
+        val logoHintDismissed = booleanPreferencesKey("logo_hint_dismissed")
     }
 
     suspend fun load(live: Live, refresh: Boolean = false): LivePlaylist {
@@ -92,6 +97,24 @@ class LiveRepository(private val context: Context, private val http: MediaHttp) 
         return LocalFileAccess.storageGrant(context).takeUnless { it is LocalFileAccess.StorageGrant.Granted }
     }
 
+    /**
+     * 列表里的台标写成本机路径、却因为缺授权读不到时，返回还缺的授权；读得到，或者没有这样的台标时返回 null。
+     * 一份列表的台标通常放在同一个文件夹里，看第一个就够了。
+     */
+    suspend fun blockedLogoGrant(playlist: LivePlaylist): LocalFileAccess.StorageGrant? = withContext(Dispatchers.IO) {
+        val logo = playlist.channels.firstNotNullOfOrNull { c -> c.logo?.takeIf { LocalFiles.pathOf(it) != null } } ?: return@withContext null
+        if (LocalFileAccess.probe(context, logo) != LocalFileAccess.Probe.NEED_ACCESS) return@withContext null
+        // 按路径读不了，但所在的文件夹可能已经用系统文件选择器授权过
+        if (runCatching { AndroidLiveContentReader(context).read(logo) }.isSuccess) null else missingStorageGrant(logo)
+    }
+
+    /** 用户选过不再提示「台标需要授权」。 */
+    val logoHintDismissed: Flow<Boolean> = context.liveStore.data.map { it[Keys.logoHintDismissed] == true }
+
+    suspend fun dismissLogoHint() {
+        context.liveStore.edit { it[Keys.logoHintDismissed] = true }
+    }
+
     fun clearCache() {
         cache.clear()
         epg.clearCache()
@@ -109,9 +132,9 @@ class LiveRepository(private val context: Context, private val http: MediaHttp) 
         runCatching { epg.load(channel, date, epgFor(live), playlist.epgUrls, zone(live), live.headers) }
             .getOrDefault(emptyList())
 
-    /** 台标：频道自己的 http 台标 → 源级 `logo` 模板（规范 §6.5）→ 已缓存 XMLTV 的 `<icon>`。 */
+    /** 台标：频道自己的台标（网址或本机文件）→ 源级 `logo` 模板（规范 §6.5）→ 已缓存 XMLTV 的 `<icon>`。 */
     fun logo(live: Live, playlist: LivePlaylist?, channel: LiveChannel): String? {
-        channel.logo?.takeIf { it.startsWith("http", ignoreCase = true) }?.let { return it }
+        channel.logo?.takeIf(ChannelLogos::isAddress)?.let { return it }
         live.logo?.takeIf { EpgTemplates.isTemplate(it) }?.let { return EpgTemplates.logoUrl(it, channel) }
         return epg.cachedIcon(channel, playlist?.epgUrls.orEmpty())
     }

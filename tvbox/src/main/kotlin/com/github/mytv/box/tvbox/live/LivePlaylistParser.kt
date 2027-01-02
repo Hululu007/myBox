@@ -423,10 +423,11 @@ object LivePlaylistParser {
                         source.headers.forEach { (k, v) -> headers.putHeader(k, v) }
                         source.copy(headers = headers, click = source.click ?: live?.click?.takeIf(String::isNotBlank))
                     }
+                    val ownLogo = ChannelLogos.explicit(baseUrl, draft.logo)
                     var channel = LiveChannel(
                         name = draft.name,
                         number = number,
-                        logo = draft.logo,
+                        logo = ownLogo ?: draft.logo,
                         sources = sources,
                         group = group.name,
                         tvgId = tvgId,
@@ -438,8 +439,13 @@ object LivePlaylistParser {
                     if (liveEpg != null && liveEpg.contains('{') && !(channel.epg ?: "").startsWith("http")) {
                         channel = channel.copy(epg = liveEpg)
                     }
-                    if (liveLogo != null && liveLogo.contains('{') && !(channel.logo ?: "").startsWith("http")) {
-                        channel = channel.copy(logo = EpgTemplates.logoUrl(liveLogo, channel))
+                    // 频道自己写了完整地址（网址或本机文件）就用它；否则先套源级模板，没有模板再按相对路径找图片
+                    if (ownLogo == null) {
+                        if (liveLogo != null && liveLogo.contains('{')) {
+                            channel = channel.copy(logo = EpgTemplates.logoUrl(liveLogo, channel))
+                        } else {
+                            ChannelLogos.relative(baseUrl, draft.logo)?.let { channel = channel.copy(logo = it) }
+                        }
                     }
                     channels += channel
                 }

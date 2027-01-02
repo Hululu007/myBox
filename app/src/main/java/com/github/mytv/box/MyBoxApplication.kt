@@ -15,6 +15,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.github.mytv.box.diag.AppLog
 import com.github.mytv.box.diag.CrashReporter
+import com.github.mytv.box.spider.AndroidLocalContentReader
 import com.github.mytv.box.spider.SpiderLog
 import com.github.mytv.box.tvbox.LocalFiles
 import com.github.mytv.box.tvbox.net.ImageUrlHeadersInterceptor
@@ -65,6 +66,10 @@ class MyBoxApplication : Application(), SingletonImageLoader.Factory, Configurat
             .components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { imageHttp }))
                 add(CoverImageInterceptor)
+                // 台标、封面写成本机路径（file://、/sdcard/…、clan://localhost/…）时和配置文件走同一套读取
+                add(LocalImage.FromAddress)
+                add(LocalImage.CacheKey)
+                add(LocalImage.Factory(AndroidLocalContentReader(this@MyBoxApplication)))
             }
             .crossfade(true)
             // 海报解码放一半的核：四核盒子上同时解四张会把主线程和渲染线程挤掉，滚动就掉帧

@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
+import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.URLDecoder
@@ -34,6 +35,12 @@ fun interface LiveSpider {
 fun interface LiveContentReader {
     @Throws(IOException::class)
     fun read(address: String): ByteArray
+
+    /**
+     * 列表里的相对地址（`./1.m3u8`、`logo/CCTV1.png`）以哪里为基准。默认就是 [address]；
+     * 文件选择器给的单个 `content://` 文档推不出旁边的文件，app 层能对回真实路径时换成那个路径。
+     */
+    fun baseOf(address: String): String = address
 }
 
 /**
@@ -74,7 +81,7 @@ class LiveLoader(
         if (LocalFiles.isLocal(address)) {
             val bytes = withContext(Dispatchers.IO) { readLocal(address) }
             // 相对线路地址以列表文件自己的位置为基准：绝对路径（`/storage/…/live.m3u`）也先写成 file:// 再去解析
-            val base = LocalFiles.pathOf(address)?.let { "file://$it" } ?: address
+            val base = LocalFiles.pathOf(address)?.let { "file://${it.replace(File.separatorChar, '/')}" } ?: contentReader?.baseOf(address) ?: address
             return LivePlaylistParser.parse(decodeText(bytes, null), live, base)
         }
         val url = address.toHttpUrlOrNull() ?: throw TvBoxException("直播源地址无效：$address")

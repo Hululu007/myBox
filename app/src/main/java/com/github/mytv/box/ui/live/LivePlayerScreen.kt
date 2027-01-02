@@ -224,7 +224,7 @@ private fun LivePlayerContent(container: AppContainer, vm: LiveViewModel, ui: Li
     OrientationLock(if (!tv) true else null)
     MediaSessionEffect(
         player,
-        meta = ui.playing?.channel?.let { PlaybackMeta(it.name, "直播", it.logo) },
+        meta = ui.playing?.channel?.let { PlaybackMeta(it.name, "直播", ui.live?.let { live -> container.live.logo(live, ui.playlist, it) }) },
         backgroundListen = settings.backgroundListen,
     )
     BackgroundListenEffect(player, settings.backgroundListen)

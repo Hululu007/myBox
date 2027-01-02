@@ -2618,6 +2618,8 @@ http://...
 - 继承：频道自身 `epg` 为空才继承源级；源级模板含 `{` 且频道 epg 不是 http 时，
   执行 `{id}/{name}/{epg}` 替换（`Channel.live`）。
 - 台标：源级 `logo` 含 `{` 且频道 logo 非 http 时，替换 `{id}/{name}/{logo}`。
+- 本项目扩展：频道 logo 也可以是本机文件（`file://`、`/storage/…`、`/sdcard/…`、`clan://localhost/…`、已授权的
+  `content://`），与 http 一样优先于源级模板；没有模板时 `logo/CCTV1.png` 这类相对路径以列表文件的位置为基准。
 
 **两种 EPG 数据源**：
 
