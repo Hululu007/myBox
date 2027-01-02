@@ -3,7 +3,7 @@ plugins {
     id("com.android.library")
 }
 
-// FFmpeg 音频解码扩展：官方 androidx/media 1.11.1 的 libraries/decoder_ffmpeg 原样引入（只保留音频解码器），
+// FFmpeg 音频解码扩展：官方 androidx/media 1.11.2 的 libraries/decoder_ffmpeg 原样引入（只保留音频解码器），
 // libffmpegJNI.so 用官方 build_ffmpeg.sh + FFmpeg 6.0 按 4 个 ABI 预编译后放在 src/main/jniLibs。
 // 来源与构建参数见 README.md。
 android {

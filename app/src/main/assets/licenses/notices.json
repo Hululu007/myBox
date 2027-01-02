@@ -25,7 +25,7 @@
         "androidx.activity:activity-ktx",
         "androidx.activity:activity-compose"
       ],
-      "version": "1.13.0",
+      "version": "1.13.1",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://developer.android.com/jetpack/androidx/releases/activity",
@@ -42,7 +42,7 @@
         "androidx.camera:camera-video",
         "androidx.camera:camera-view",
         "androidx.camera.featurecombinationquery:featurecombinationquery",
-        "androidx.camera.viewfinder:viewfinder-core"
+        "androidx.camera.viewfinder:viewfinder-core:1.5.1"
       ],
       "version": "1.7.0",
       "license": "Apache-2.0",
@@ -56,7 +56,7 @@
         "androidx.core:core",
         "androidx.core:core-ktx"
       ],
-      "version": "1.20.0-alpha01",
+      "version": "1.20.0",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://developer.android.com/jetpack/androidx/releases/core",
@@ -131,9 +131,9 @@
         "androidx.media3:media3-exoplayer-rtsp",
         "androidx.media3:media3-session",
         "androidx.media3:media3-muxer",
-        "androidx.media3:media3-decoder-ffmpeg（player-ffmpeg 模块，源码取自官方 media3 1.11.1）"
+        "androidx.media3:media3-decoder-ffmpeg（player-ffmpeg 模块，源码取自官方 media3 1.11.2）"
       ],
-      "version": "1.11.1",
+      "version": "1.11.2",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://github.com/androidx/media",
@@ -245,9 +245,9 @@
         "androidx.navigationevent:navigationevent:1.2.0",
         "androidx.navigationevent:navigationevent-compose:1.2.0",
         "androidx.recyclerview:recyclerview:1.3.0",
-        "androidx.savedstate:savedstate:1.6.0-alpha07",
-        "androidx.savedstate:savedstate-ktx:1.6.0-alpha07",
-        "androidx.savedstate:savedstate-compose:1.6.0-alpha07",
+        "androidx.savedstate:savedstate:1.6.0-rc01",
+        "androidx.savedstate:savedstate-ktx:1.6.0-rc01",
+        "androidx.savedstate:savedstate-compose:1.6.0-rc01",
         "androidx.startup:startup-runtime:1.2.0",
         "androidx.tracing:tracing:2.0.5",
         "androidx.tracing:tracing-ktx:2.0.5",
@@ -308,7 +308,7 @@
     {
       "name": "Boost（libtorrent4j 原生库）",
       "artifacts": [],
-      "version": "随 libtorrent4j 2.1.0-35",
+      "version": "随 libtorrent4j 2.1.0-38",
       "license": "BSL-1.0",
       "licenseFile": "BSL-1.0.txt",
       "url": "https://www.boost.org/",
@@ -381,7 +381,7 @@
         "androidx.compose.material3:material3-adaptive-navigation-suite",
         "androidx.compose.material3:material3-ripple"
       ],
-      "version": "1.6.0-alpha02",
+      "version": "1.6.0-alpha03",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://developer.android.com/jetpack/androidx/releases/compose-material3",
@@ -413,8 +413,9 @@
         "org.jetbrains.compose.foundation:foundation-layout",
         "org.jetbrains.compose.animation:animation",
         "org.jetbrains.compose.animation:animation-core",
-        "org.jetbrains.compose.material3:material3:1.12.0-alpha03",
-        "org.jetbrains.compose.material:material-ripple:1.12.0-beta01",
+        "org.jetbrains.compose.material3:material3",
+        "org.jetbrains.compose.material3:material3-ripple",
+        "org.jetbrains.compose.material:material-ripple",
         "org.jetbrains.androidx.lifecycle:lifecycle-common:2.11.0",
         "org.jetbrains.androidx.lifecycle:lifecycle-runtime:2.11.0",
         "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0",
@@ -541,7 +542,7 @@
         "dev.chrisbanes.haze:haze-blur-materials",
         "dev.chrisbanes.haze:haze-utils"
       ],
-      "version": "2.2.0",
+      "version": "2.3.0",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://github.com/chrisbanes/haze",
@@ -698,7 +699,7 @@
         "org.libtorrent4j:libtorrent4j-android-x86",
         "org.libtorrent4j:libtorrent4j-android-x86_64"
       ],
-      "version": "2.1.0-35",
+      "version": "2.1.0-38",
       "license": "MIT",
       "licenseFile": "MIT-libtorrent4j.txt",
       "url": "https://github.com/aldenml/libtorrent4j",
@@ -783,11 +784,11 @@
     {
       "name": "OpenSSL（libtorrent4j 原生库）",
       "artifacts": [],
-      "version": "3.4.0",
+      "version": "3.5.2",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://www.openssl.org/",
-      "copyright": "Copyright (c) 1998-2024 The OpenSSL Project Authors"
+      "copyright": "Copyright (c) 1998-2025 The OpenSSL Project Authors"
     },
     {
       "name": "Poko Annotations",
@@ -900,7 +901,7 @@
       "artifacts": [
         "com.google.zxing:core"
       ],
-      "version": "3.5.4",
+      "version": "3.6.0",
       "license": "Apache-2.0",
       "licenseFile": "Apache-2.0.txt",
       "url": "https://github.com/zxing/zxing",
@@ -911,11 +912,22 @@
       "artifacts": [
         "fsplayer 运行组件: libfsplayer.so"
       ],
-      "version": "1.1.5-asr4",
+      "version": "1.1.5-asr6",
       "license": "LGPL-2.1-or-later",
       "licenseFile": "LGPL-2.1.txt",
       "url": "https://github.com/debugly/fsplayer",
       "copyright": "Copyright (c) 2016 Bilibili; 2020-2026 debugly"
+    },
+    {
+      "name": "jcifs-ng",
+      "artifacts": [
+        "eu.agno3.jcifs:jcifs-ng"
+      ],
+      "version": "2.1.11",
+      "license": "LGPL-2.1-or-later",
+      "licenseFile": "LGPL-2.1.txt",
+      "url": "https://github.com/AgNO3/jcifs-ng",
+      "copyright": "Copyright (C) 2000 Michael B. Allen; © 2016 AgNO3 Gmbh & Co. KG"
     }
   ]
 }

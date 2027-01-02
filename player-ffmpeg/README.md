@@ -5,7 +5,7 @@ AAC / MP3 / AC3 / E-AC3 / TrueHD / DTS / Vorbis / Opus / FLAC / ALAC / AMR / G.7
 
 ## 来源
 
-* Java 源码：[androidx/media](https://github.com/androidx/media) `1.11.1` 标签的
+* Java 源码：[androidx/media](https://github.com/androidx/media) `1.11.2` 标签的
   `libraries/decoder_ffmpeg/src/main/java`，原样拷贝，未改代码（Apache-2.0）。
   只保留音频部分，没有拷贝同目录的 `ExperimentalFfmpegVideoRenderer.java`。
 * 原生库 `libffmpegJNI.so`：`libraries/decoder_ffmpeg/src/main/jni` 的 `ffmpeg_jni.cc` + 官方
@@ -18,7 +18,7 @@ AAC / MP3 / AC3 / E-AC3 / TrueHD / DTS / Vorbis / Opus / FLAC / ALAC / AMR / G.7
 
 ## 重新构建
 
-1. 取官方 media3 1.11.1 的 `libraries/decoder_ffmpeg`，把 FFmpeg 6.0 源码放到 `src/main/jni/ffmpeg`。
+1. 取官方 media3 1.11.2 的 `libraries/decoder_ffmpeg`，把 FFmpeg 6.0 源码放到 `src/main/jni/ffmpeg`。
 2. 在 `src/main/jni` 下按 README 跑 `build_ffmpeg.sh <module>/src/main <NDK> windows-x86_64 24 <decoders...>`
    （Windows 上要用 MSYS2 的 bash/make，`TMPDIR` 指到普通目录，FFmpeg 源码必须保持 LF）。
    FFmpeg 9 已移除 libpostproc，脚本里的 `--disable-postproc` 要删掉才能配置。

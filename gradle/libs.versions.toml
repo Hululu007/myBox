@@ -1,4 +1,4 @@
-# 依赖统一取 2026-12 的最新版本：能用稳定版的用稳定版；Material 3 Expressive 组件只在 alpha 线上公开，
+# 依赖统一取 2027-01 的最新版本：能用稳定版的用稳定版；Material 3 Expressive 组件只在 alpha 线上公开，
 # 所以 material3 跟 1.6.0 alpha 走（minSdk 24 起才能用 1.5.0-alpha26 之后的版本）。
 [versions]
 agp = "9.5.3"
@@ -8,20 +8,20 @@ compileSdkMinor = "2"
 targetSdk = "37"
 buildTools = "37.0.0"
 minSdk = "24"
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 coreSplashscreen = "1.2.0"
-activityCompose = "1.13.0"
+activityCompose = "1.13.1"
 lifecycle = "2.11.1"
 navigation3 = "1.2.2"
 composeBom = "2026.12.00"
-material3 = "1.6.0-alpha02"
+material3 = "1.6.0-alpha03"
 material3Adaptive = "1.3.0"
 materialKolor = "6.1.0"
-haze = "2.2.0"
-media3 = "1.11.1"
+haze = "2.3.0"
+media3 = "1.11.2"
 # FFmpeg 解码扩展的源码只用 @Nullable / @MonotonicNonNull 等注解（compileOnly，不进包）
-checkerframework = "3.43.0"
-androidxAnnotation = "1.10.0"
+checkerframework = "4.5.0"
+androidxAnnotation = "1.11.0"
 coil = "3.7.0"
 okhttp = "5.5.1"
 kotlinxSerialization = "1.13.0"
@@ -33,7 +33,7 @@ desugar = "2.1.5"
 junit = "4.13.2"
 # 本地数据库：历史、收藏、播放进度、搜索记录（Room 2.8 + KSP2）
 room = "2.8.5"
-ksp = "2.3.15"
+ksp = "2.3.16"
 # ---- :spider / :components:*（type 3 jar / JS / drpy2 / Python 爬虫与 type 4 接口；运行组件）----
 # gson、jsoup：公开爬虫 jar 编译时依赖宿主提供（compileOnly），必须随宿主打包且不混淆。
 # quickjs：TVBoxOS-M3 同款 QuickJS 绑定（Maven Central 最新稳定版）。chaquopy：Python 爬虫运行时。
@@ -47,16 +47,17 @@ androidxTestExtJunit = "1.3.0"
 smbj = "0.15.0"
 bouncycastle = "1.87"
 # 只支持 SMB1 的老设备（路由器 USB、旧 NAS）：jcifs-ng（LGPL-2.1，SMB1 + NetBIOS 139 回落）
-jcifs = "2.1.10"
+jcifs = "2.1.11"
 # 媒体库（app）：定期刮削用 WorkManager；Room 存储的单元测试用 Robolectric + androidx.test core
 work = "2.12.0"
-robolectric = "4.18.1"
+robolectric = "4.19"
 androidxTestCore = "1.7.0"
 
-# 磁力 / BT 播放（:torrent）：libtorrent4j（MIT，内含 libtorrent 2.0，BSD-3-Clause），2024-11 发布的最新版
-libtorrent4j = "2.1.0-35"
+# 磁力 / BT 播放（:torrent）：libtorrent4j（MIT，内含 libtorrent 2.0，BSD-3-Clause）。停在 2.1.0-38：
+# 2.1.0-39 起原生库最低要 Android 9（API 28），minSdk 24 的老盒子加载不了
+libtorrent4j = "2.1.0-38"
 # 点播：电视推送二维码用 ZXing core（只生成不扫描）；WorkManager 与媒体库共用上面的 work
-zxing = "3.5.4"
+zxing = "3.6.0"
 # CameraX：手机「扫码」（S02）的取景与逐帧分析
 camerax = "1.7.0"
 # 系统入口（S23）：电视主屏的「继续观看」行（Watch Next）用 androidx.tvprovider（Apache-2.0），1.1.0 是最新稳定版

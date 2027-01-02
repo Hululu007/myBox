@@ -7,9 +7,9 @@ Copyright (C) 2026 mytv-android contributors，源码：<https://github.com/mytv
 `app/src/main/assets/licenses/`，在 **我的 → 开源许可与第三方声明** 中可以逐项查看；
 那一屏读取的 `app/src/main/assets/licenses/notices.json` 与本文件内容一一对应。
 
-清单来源：`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`（2026-12-09）解析出的全部 `group:artifact`，
+清单来源：`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`（2027-01-02）解析出的全部 `group:artifact`，
 加上 `coreLibraryDesugaring` 引入的 `desugar_jdk_libs_nio`、运行组件（`components/*`）里的 Python 运行时、pip 包与原生库，以及原生库里静态链接的组件。版本号是**实际解析出的版本**，可能高于
-`gradle/libs.versions.toml` 里声明的版本（例如 `androidx.core:core-ktx` 声明 1.19.1，被 Material 3 alpha 的约束提升到 1.20.0-alpha01）。
+`gradle/libs.versions.toml` 里声明的版本（例如 Compose BOM 2026.12.00 给出的 `androidx.compose.runtime:runtime` 是 1.13.1，被 Material 3 alpha 的约束提升到 1.14.0-alpha03）。
 `androidx.compose:compose-bom`、`kotlinx-coroutines-bom`、`kotlinx-serialization-bom` 只是版本对齐用的 POM，不含代码，不列入。
 Kotlin Multiplatform 库在 Android 上解析出的 `-android` / `-jvm` 平台构件与其主构件视为同一项。
 
@@ -49,13 +49,13 @@ SMB 的 srvsvc 共享列举（`Srvsvc.kt` 按 MS-SRVS 规范实现）。
 | 组件 | Maven 坐标 | 版本 | 上游 | 版权 |
 | --- | --- | --- | --- | --- |
 | Accompanist Drawable Painter | `com.google.accompanist:accompanist-drawablepainter` | 0.37.3 | <https://github.com/google/accompanist> | The Android Open Source Project |
-| AndroidX Activity | `androidx.activity:activity`, `activity-ktx`, `activity-compose` | 1.13.0 | <https://developer.android.com/jetpack/androidx/releases/activity> | The Android Open Source Project |
+| AndroidX Activity | `androidx.activity:activity`, `activity-ktx`, `activity-compose` | 1.13.1 | <https://developer.android.com/jetpack/androidx/releases/activity> | The Android Open Source Project |
 | AndroidX CameraX | `androidx.camera:camera-core`, `camera-camera2`, `camera-camera2-pipe`, `camera-common`, `camera-lifecycle`, `camera-video`, `camera-view`；`androidx.camera.featurecombinationquery:featurecombinationquery` 1.7.0；`androidx.camera.viewfinder:viewfinder-core` 1.5.1 | 1.7.0 | <https://developer.android.com/jetpack/androidx/releases/camera> | The Android Open Source Project |
-| AndroidX Core | `androidx.core:core`, `core-ktx` | 1.20.0-alpha01 | <https://developer.android.com/jetpack/androidx/releases/core> | The Android Open Source Project |
+| AndroidX Core | `androidx.core:core`, `core-ktx` | 1.20.0 | <https://developer.android.com/jetpack/androidx/releases/core> | The Android Open Source Project |
 | AndroidX Core SplashScreen | `androidx.core:core-splashscreen` | 1.2.0 | <https://developer.android.com/jetpack/androidx/releases/core> | The Android Open Source Project |
 | AndroidX DataStore | `androidx.datastore:datastore`, `datastore-core`, `datastore-core-okio`, `datastore-preferences`, `datastore-preferences-core`, `datastore-preferences-proto` | 1.3.0 | <https://developer.android.com/jetpack/androidx/releases/datastore> | The Android Open Source Project |
 | AndroidX Lifecycle | `androidx.lifecycle:lifecycle-common`, `lifecycle-common-java8`, `lifecycle-livedata`, `lifecycle-livedata-core`, `lifecycle-livedata-core-ktx`, `lifecycle-process`, `lifecycle-runtime`, `lifecycle-runtime-ktx`, `lifecycle-runtime-compose`, `lifecycle-service`, `lifecycle-viewmodel`, `lifecycle-viewmodel-ktx`, `lifecycle-viewmodel-compose`, `lifecycle-viewmodel-savedstate`, `lifecycle-viewmodel-navigation3` | 2.11.1 | <https://developer.android.com/jetpack/androidx/releases/lifecycle> | The Android Open Source Project |
-| AndroidX Media3 | `androidx.media3:media3-common`, `media3-container`, `media3-database`, `media3-datasource`, `media3-datasource-okhttp`, `media3-decoder`, `media3-exoplayer`, `media3-exoplayer-dash`, `media3-exoplayer-hls`, `media3-exoplayer-rtsp`, `media3-extractor`, `media3-muxer`, `media3-session`, `media3-ui`；另有 `media3-decoder-ffmpeg` 源码引入到本仓库的 `player-ffmpeg`（原生库见 LGPL 一节） | 1.11.1 | <https://github.com/androidx/media> | The Android Open Source Project |
+| AndroidX Media3 | `androidx.media3:media3-common`, `media3-container`, `media3-database`, `media3-datasource`, `media3-datasource-okhttp`, `media3-decoder`, `media3-exoplayer`, `media3-exoplayer-dash`, `media3-exoplayer-hls`, `media3-exoplayer-rtsp`, `media3-extractor`, `media3-muxer`, `media3-session`, `media3-ui`；另有 `media3-decoder-ffmpeg` 源码引入到本仓库的 `player-ffmpeg`（原生库见 LGPL 一节） | 1.11.2 | <https://github.com/androidx/media> | The Android Open Source Project |
 | AndroidX Navigation 3 | `androidx.navigation3:navigation3-runtime`, `navigation3-ui` | 1.2.2 | <https://developer.android.com/jetpack/androidx/releases/navigation3> | The Android Open Source Project |
 | AndroidX Profile Installer | `androidx.profileinstaller:profileinstaller` | 1.4.1 | <https://developer.android.com/jetpack/androidx/releases/profileinstaller> | The Android Open Source Project |
 | AndroidX Window | `androidx.window:window`, `window-core` | 1.5.1 | <https://developer.android.com/jetpack/androidx/releases/window> | The Android Open Source Project |
@@ -63,28 +63,28 @@ SMB 的 srvsvc 共享列举（`Srvsvc.kt` 按 MS-SRVS 规范实现）。
 | AndroidX SQLite | `androidx.sqlite:sqlite`, `sqlite-framework` | 2.6.2 | <https://developer.android.com/jetpack/androidx/releases/sqlite> | The Android Open Source Project |
 | AndroidX TV Provider | `androidx.tvprovider:tvprovider` | 1.1.0 | <https://developer.android.com/jetpack/androidx/releases/tvprovider> | The Android Open Source Project |
 | AndroidX WorkManager | `androidx.work:work-runtime`, `work-runtime-ktx` | 2.12.0 | <https://developer.android.com/jetpack/androidx/releases/work> | The Android Open Source Project |
-| AndroidX（其他传递依赖） | `androidx.annotation:annotation` 1.11.0, `annotation-experimental` 1.5.1; `androidx.appcompat:appcompat` / `appcompat-resources` 1.7.1; `androidx.arch.core:core-common` / `core-runtime` 2.2.0; `androidx.autofill:autofill` 1.0.0; `androidx.collection:collection` / `collection-ktx` 1.7.0; `androidx.concurrent:concurrent-futures` / `concurrent-futures-ktx` 1.2.0; `androidx.core:core-backported-fixes` 1.0.0; `androidx.core:core-viewtree` 1.0.0; `androidx.cursoradapter:cursoradapter` 1.0.0; `androidx.customview:customview` / `customview-poolingcontainer` 1.0.0; `androidx.drawerlayout:drawerlayout` 1.0.0; `androidx.emoji2:emoji2` / `emoji2-views-helper` 1.7.0; `androidx.exifinterface:exifinterface` 1.4.2; `androidx.fragment:fragment` 1.5.4; `androidx.graphics:graphics-path` / `graphics-shapes` 1.1.0; `androidx.interpolator:interpolator` 1.0.0; `androidx.loader:loader` 1.0.0; `androidx.media:media` 1.7.0; `androidx.navigationevent:navigationevent` / `navigationevent-compose` 1.2.0; `androidx.recyclerview:recyclerview` 1.3.0; `androidx.resourceinspection:resourceinspection-annotation` 1.0.1; `androidx.savedstate:savedstate` / `savedstate-ktx` / `savedstate-compose` 1.6.0-alpha07; `androidx.startup:startup-runtime` 1.2.0; `androidx.tracing:tracing` / `tracing-ktx` 2.0.5; `androidx.vectordrawable:vectordrawable` / `vectordrawable-animated` 1.1.0; `androidx.versionedparcelable:versionedparcelable` 1.1.1; `androidx.viewpager:viewpager` 1.0.0 | 见坐标 | <https://developer.android.com/jetpack/androidx> | The Android Open Source Project |
+| AndroidX（其他传递依赖） | `androidx.annotation:annotation` 1.11.0, `annotation-experimental` 1.5.1; `androidx.appcompat:appcompat` / `appcompat-resources` 1.7.1; `androidx.arch.core:core-common` / `core-runtime` 2.2.0; `androidx.autofill:autofill` 1.0.0; `androidx.collection:collection` / `collection-ktx` 1.7.0; `androidx.concurrent:concurrent-futures` / `concurrent-futures-ktx` 1.2.0; `androidx.core:core-backported-fixes` 1.0.0; `androidx.core:core-viewtree` 1.0.0; `androidx.cursoradapter:cursoradapter` 1.0.0; `androidx.customview:customview` / `customview-poolingcontainer` 1.0.0; `androidx.drawerlayout:drawerlayout` 1.0.0; `androidx.emoji2:emoji2` / `emoji2-views-helper` 1.7.0; `androidx.exifinterface:exifinterface` 1.4.2; `androidx.fragment:fragment` 1.5.4; `androidx.graphics:graphics-path` / `graphics-shapes` 1.1.0; `androidx.interpolator:interpolator` 1.0.0; `androidx.loader:loader` 1.0.0; `androidx.media:media` 1.8.0; `androidx.navigationevent:navigationevent` / `navigationevent-compose` 1.2.0; `androidx.recyclerview:recyclerview` 1.3.0; `androidx.resourceinspection:resourceinspection-annotation` 1.0.1; `androidx.savedstate:savedstate` / `savedstate-ktx` / `savedstate-compose` 1.6.0-rc01; `androidx.startup:startup-runtime` 1.2.0; `androidx.tracing:tracing` / `tracing-ktx` 2.0.5; `androidx.vectordrawable:vectordrawable` / `vectordrawable-animated` 1.1.0; `androidx.versionedparcelable:versionedparcelable` 1.1.1; `androidx.viewpager:viewpager` 1.0.0 | 见坐标 | <https://developer.android.com/jetpack/androidx> | The Android Open Source Project |
 | AutoValue Annotations（CameraX 的依赖） | `com.google.auto.value:auto-value-annotations` | 1.6.3 | <https://github.com/google/auto> | Copyright 2013 Google LLC |
 | Coil | `io.coil-kt.coil3:coil`, `coil-core`, `coil-compose`, `coil-compose-core`, `coil-network-core`, `coil-network-okhttp` | 3.7.0 | <https://github.com/coil-kt/coil> | Coil Contributors |
-| Compose Material 3 | `androidx.compose.material3:material3`, `material3-adaptive-navigation-suite`, `material3-ripple` | 1.6.0-alpha02 | <https://developer.android.com/jetpack/androidx/releases/compose-material3> | The Android Open Source Project |
+| Compose Material 3 | `androidx.compose.material3:material3`, `material3-adaptive-navigation-suite`, `material3-ripple` | 1.6.0-alpha03 | <https://developer.android.com/jetpack/androidx/releases/compose-material3> | The Android Open Source Project |
 | Compose Material 3 Adaptive | `androidx.compose.material3.adaptive:adaptive` | 1.3.0 | <https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive> | The Android Open Source Project |
-| Compose Multiplatform（JetBrains） | `org.jetbrains.compose.runtime:runtime` / `runtime-saveable`, `org.jetbrains.compose.ui:ui` / `ui-geometry` / `ui-graphics` / `ui-text` / `ui-unit` / `ui-util`, `org.jetbrains.compose.foundation:foundation` / `foundation-layout`, `org.jetbrains.compose.animation:animation` / `animation-core`（1.13.0）；`org.jetbrains.compose.material3:material3` 1.12.0-alpha03；`org.jetbrains.compose.material:material-ripple` 1.12.0-beta01；`org.jetbrains.androidx.lifecycle:lifecycle-common` / `lifecycle-runtime` / `lifecycle-runtime-compose` 2.11.0；`org.jetbrains.androidx.savedstate:savedstate` / `savedstate-compose` 1.3.6 | 1.13.0 | <https://github.com/JetBrains/compose-multiplatform> | JetBrains s.r.o. and respective authors and developers; The Android Open Source Project |
+| Compose Multiplatform（JetBrains） | `org.jetbrains.compose.runtime:runtime` / `runtime-saveable`, `org.jetbrains.compose.ui:ui` / `ui-geometry` / `ui-graphics` / `ui-text` / `ui-unit` / `ui-util`, `org.jetbrains.compose.foundation:foundation` / `foundation-layout`, `org.jetbrains.compose.animation:animation` / `animation-core`, `org.jetbrains.compose.material3:material3` / `material3-ripple`, `org.jetbrains.compose.material:material-ripple`（1.13.0）；`org.jetbrains.androidx.lifecycle:lifecycle-common` / `lifecycle-runtime` / `lifecycle-runtime-compose` 2.11.0；`org.jetbrains.androidx.savedstate:savedstate` / `savedstate-compose` 1.3.6 | 1.13.0 | <https://github.com/JetBrains/compose-multiplatform> | JetBrains s.r.o. and respective authors and developers; The Android Open Source Project |
 | Dagger（CameraX 的依赖） | `com.google.dagger:dagger` | 2.59 | <https://github.com/google/dagger> | Copyright 2012 The Dagger Authors |
 | Error Prone Annotations | `com.google.errorprone:error_prone_annotations` | 2.50.0 | <https://github.com/google/error-prone> | Copyright 2014 The Error Prone Authors |
 | Gson | `com.google.code.gson:gson` | 2.15.0 | <https://github.com/google/gson> | Copyright 2008 Google Inc. |
 | Guava | `com.google.guava:guava`, `failureaccess` 1.0.2, `listenablefuture` | 33.3.1-android | <https://github.com/google/guava> | The Guava Authors |
-| Haze | `dev.chrisbanes.haze:haze`, `haze-blur`, `haze-blur-materials`, `haze-utils` | 2.2.0 | <https://github.com/chrisbanes/haze> | Copyright 2024 Chris Banes |
+| Haze | `dev.chrisbanes.haze:haze`, `haze-blur`, `haze-blur-materials`, `haze-utils` | 2.3.0 | <https://github.com/chrisbanes/haze> | Copyright 2024 Chris Banes |
 | J2ObjC Annotations（Guava 的依赖） | `com.google.j2objc:j2objc-annotations` | 3.0.0 | <https://github.com/google/j2objc> | Copyright 2012 Google Inc. |
 | Jakarta Dependency Injection / JSR-330（Dagger 的依赖） | `jakarta.inject:jakarta.inject-api` 2.0.1、`javax.inject:javax.inject` 1 | 见坐标 | <https://github.com/jakartaee/inject> | The JSR-330 Expert Group; Eclipse Foundation |
 | JetBrains Java Annotations | `org.jetbrains:annotations` | 23.0.0 | <https://github.com/JetBrains/java-annotations> | JetBrains s.r.o. |
-| Jetpack Compose | `androidx.compose.runtime:runtime` / `runtime-annotation` / `runtime-retain` / `runtime-saveable`, `androidx.compose.ui:ui` / `ui-geometry` / `ui-graphics` / `ui-text` / `ui-unit` / `ui-util` / `ui-tooling-preview`, `androidx.compose.foundation:foundation` / `foundation-layout`, `androidx.compose.animation:animation` / `animation-core`, `androidx.compose.material:material-ripple` / `material-icons-core` / `material-icons-extended` | BOM 2026.12.00（实际解析：runtime / ui / foundation / animation 1.14.0-alpha02，material-ripple 1.13.1，material-icons 1.7.8） | <https://developer.android.com/jetpack/compose> | The Android Open Source Project |
+| Jetpack Compose | `androidx.compose.runtime:runtime` / `runtime-annotation` / `runtime-retain` / `runtime-saveable`, `androidx.compose.ui:ui` / `ui-geometry` / `ui-graphics` / `ui-text` / `ui-unit` / `ui-util` / `ui-tooling-preview`, `androidx.compose.foundation:foundation` / `foundation-layout`, `androidx.compose.animation:animation` / `animation-core`, `androidx.compose.material:material-ripple` / `material-icons-core` / `material-icons-extended` | BOM 2026.12.00（实际解析：runtime / ui / foundation / animation 1.14.0-alpha03，material-ripple 1.13.1，material-icons 1.7.8） | <https://developer.android.com/jetpack/compose> | The Android Open Source Project |
 | JSR-305 注解（Guava 的依赖） | `com.google.code.findbugs:jsr305` | 3.0.2 | <https://github.com/findbugsproject/findbugs> | FindBugs project（POM 声明 Apache-2.0） |
 | JSpecify | `org.jspecify:jspecify` | 1.0.0 | <https://jspecify.dev/> | Copyright 2018-2020 The JSpecify Authors |
 | Kotlin Standard Library | `org.jetbrains.kotlin:kotlin-stdlib`, `kotlin-stdlib-common` | 2.5.0 | <https://github.com/JetBrains/kotlin> | JetBrains s.r.o. and Kotlin Programming Language contributors |
 | kotlinx.atomicfu | `org.jetbrains.kotlinx:atomicfu` | 0.28.0 | <https://github.com/Kotlin/kotlinx-atomicfu> | Copyright 2017 JetBrains s.r.o and respective authors and developers |
 | kotlinx.coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-android` | 1.11.0 | <https://github.com/Kotlin/kotlinx.coroutines> | Copyright 2016-2025 JetBrains s.r.o and contributors |
 | kotlinx.serialization | `org.jetbrains.kotlinx:kotlinx-serialization-core`, `kotlinx-serialization-json` | 1.13.0 | <https://github.com/Kotlin/kotlinx.serialization> | Copyright 2017-2019 JetBrains s.r.o and respective authors and developers |
-| libtorrent4j 依赖的 OpenSSL（静态链接进 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j-android-*` | OpenSSL 3.4.0 | <https://www.openssl.org/> | Copyright (c) 1998-2024 The OpenSSL Project Authors |
+| libtorrent4j 依赖的 OpenSSL（静态链接进 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j-android-*` | OpenSSL 3.5.2 | <https://www.openssl.org/> | Copyright (c) 1998-2025 The OpenSSL Project Authors |
 | Material Color Utilities（MaterialKolor 内置的 Kotlin 移植） | `com.materialkolor:material-color-utilities` | 6.1.0 | <https://github.com/material-foundation/material-color-utilities> | Copyright 2021 Google LLC |
 | OkHttp | `com.squareup.okhttp3:okhttp`（Android 上解析为 `okhttp-android`）, `okhttp-dnsoverhttps` | 5.5.1 | <https://square.github.io/okhttp/> | Copyright 2019 Square, Inc. |
 | Okio | `com.squareup.okio:okio` | 3.18.2 | <https://square.github.io/okio/> | Copyright 2013 Square, Inc. |
@@ -92,14 +92,14 @@ SMB 的 srvsvc 共享列举（`Srvsvc.kt` 按 MS-SRVS 规范实现）。
 | QuickJS Wrapper（含 `libquickjs-android-wrapper.so`） | `wang.harlon.quickjs:wrapper-android`, `wrapper-java` | 3.2.3 | <https://github.com/HarlonWang/quickjs-wrapper> | HarlonWang |
 | SMBJ | `com.hierynomus:smbj` | 0.15.0 | <https://github.com/hierynomus/smbj> | Copyright (C) 2016 SMBJ Contributors |
 | ASN-One（SMBJ 的依赖） | `com.hierynomus:asn-one` | 0.6.0 | <https://github.com/hierynomus/asn-one> | Copyright 2016 Jeroen van Erp |
-| ZXing | `com.google.zxing:core` | 3.5.4 | <https://github.com/zxing/zxing> | Copyright ZXing authors |
+| ZXing | `com.google.zxing:core` | 3.6.0 | <https://github.com/zxing/zxing> | Copyright ZXing authors |
 
 补充说明：
 
 - Compose Multiplatform 的构件是 Haze、Coil、MaterialKolor 这类多平台库带进来的；在 Android 上它们大多只是转到对应 AndroidX 构件的薄壳。
 - Material Icons 的图标图形来自 Google 的 [Material Design Icons](https://github.com/google/material-design-icons)，同为 Apache-2.0。
 - AndroidX DataStore 带有原生库 `libdatastore_shared_counter.so`（AOSP，Apache-2.0）。
-- `libtorrent4j.so` 静态链接了 OpenSSL 3.4.0（Apache-2.0），libtorrent 与 Boost 见下文 BSD、Boost 两节。
+- `libtorrent4j.so` 静态链接了 OpenSSL 3.5.2（Apache-2.0），libtorrent 与 Boost 见下文 BSD、Boost 两节。
 - 运行组件不在安装包里：`libtorrent4j.so`（BT 引擎，`components/torrent`）、`libquickjs-android-wrapper.so`（JS 引擎，`components/quickjs`）、
   `libnode.so`（Node.js 运行时，`components/node`）与 Python 运行时（`components/python`）按 ABI 单独打包，
   发布在 GitHub Releases 的 `components` 标签下，用到时下载；
@@ -137,11 +137,12 @@ Copyright 2017 JetBrains s.r.o and respective authors and developers
 | 组件 | 位置 | 版本 | 上游 | 版权 |
 | --- | --- | --- | --- | --- |
 | FFmpeg（音频解码扩展的原生库） | `player-ffmpeg/src/main/jniLibs/<abi>/libffmpegJNI.so`（静态链接 `libavcodec`/`libavutil`/`libswresample`） | 9.0.3（未启用 GPL 组件） | <https://ffmpeg.org/> | Copyright (c) 2000-2026 the FFmpeg developers |
-| FSPlayer（ijkplayer 的继任者，在线下发的 `fsplayer` 运行组件） | 组件 APK 里的 `lib/<abi>/libfsplayer.so`（静态链接 FFmpeg） | 1.1.5-asr4 | <https://github.com/debugly/fsplayer> | Copyright (c) 2016 Bilibili; 2020-2026 debugly |
+| FSPlayer（ijkplayer 的继任者，在线下发的 `fsplayer` 运行组件） | 组件 APK 里的 `lib/<abi>/libfsplayer.so`（静态链接 FFmpeg） | 1.1.5-asr6 | <https://github.com/debugly/fsplayer> | Copyright (c) 2016 Bilibili; 2020-2026 debugly |
+| jcifs-ng（只连 SMB1 老设备时用） | `eu.agno3.jcifs:jcifs-ng` | 2.1.11 | <https://github.com/AgNO3/jcifs-ng> | Copyright (C) 2000 Michael B. Allen; © 2016 AgNO3 Gmbh & Co. KG |
 
 FFmpeg 的源码、构建脚本与 NDK/ABI/decoder 参数见 [`player-ffmpeg/README.md`](player-ffmpeg/README.md)，
 按 LGPL-2.1 第 6 条可据此重新编译并替换 `libffmpegJNI.so`。`player-ffmpeg` 里的 Java 代码取自官方
-[androidx/media](https://github.com/androidx/media) `1.11.1` 的 `libraries/decoder_ffmpeg`（Apache-2.0，见上表 AndroidX Media3）。
+[androidx/media](https://github.com/androidx/media) `1.11.2` 的 `libraries/decoder_ffmpeg`（Apache-2.0，见上表 AndroidX Media3）。
 
 ## MIT License
 
@@ -152,7 +153,7 @@ FFmpeg 的源码、构建脚本与 NDK/ABI/decoder 参数见 [`player-ffmpeg/REA
 | jsoup | `org.jsoup:jsoup` | 1.24.1 | <https://jsoup.org/> | Copyright (c) 2009-2026 Jonathan Hedley | [`MIT-jsoup.txt`](app/src/main/assets/licenses/MIT-jsoup.txt) |
 | QuickJS（编进 `libquickjs-android-wrapper.so`） | `wang.harlon.quickjs:wrapper-android` | 随 3.2.3 | <https://bellard.org/quickjs/> | Copyright (c) 2017-2021 Fabrice Bellard, Charlie Gordon | [`MIT-QuickJS.txt`](app/src/main/assets/licenses/MIT-QuickJS.txt) |
 | Node.js / nodejs-mobile（编进 `libnode.so`，随 Node 运行组件下发） | `components/node`（原生库取自 nodejs-mobile v18.20.4） | 18.20.4 | <https://nodejs.org/>、<https://github.com/nodejs-mobile/nodejs-mobile> | Copyright Node.js contributors | [`MIT-NodeJS.txt`](app/src/main/assets/licenses/MIT-NodeJS.txt) |
-| libtorrent4j（含 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j`, `libtorrent4j-android-arm`, `-arm64`, `-x86`, `-x86_64` | 2.1.0-35 | <https://github.com/aldenml/libtorrent4j> | Copyright (c) 2018-2025 Alden Torres; Copyright (C) 2016 FrostWire, LLC. | [`MIT-libtorrent4j.txt`](app/src/main/assets/licenses/MIT-libtorrent4j.txt) |
+| libtorrent4j（含 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j`, `libtorrent4j-android-arm`, `-arm64`, `-x86`, `-x86_64` | 2.1.0-38 | <https://github.com/aldenml/libtorrent4j> | Copyright (c) 2018-2025 Alden Torres; Copyright (C) 2016 FrostWire, LLC. | [`MIT-libtorrent4j.txt`](app/src/main/assets/licenses/MIT-libtorrent4j.txt) |
 | Bouncy Castle（SMBJ 的依赖） | `org.bouncycastle:bcprov-jdk18on` | 1.87 | <https://www.bouncycastle.org/> | Copyright (c) 2000-2026 The Legion of the Bouncy Castle Inc. | [`MIT-BouncyCastle.txt`](app/src/main/assets/licenses/MIT-BouncyCastle.txt) |
 | MBassador（SMBJ 的依赖） | `net.engio:mbassador` | 1.3.2 | <https://github.com/bennidi/mbassador> | Copyright (c) 2012 Benjamin Diedrichsen | [`MIT-MBassador.txt`](app/src/main/assets/licenses/MIT-MBassador.txt) |
 | SLF4J API（SMBJ 的依赖） | `org.slf4j:slf4j-api` | 2.0.18 | <https://www.slf4j.org/> | Copyright (c) 2004-2022 QOS.ch Sarl | [`MIT-SLF4J.txt`](app/src/main/assets/licenses/MIT-SLF4J.txt) |
@@ -182,7 +183,7 @@ Colormath 是 MaterialKolor 的传递依赖。两份 MIT 文本都取自各自�
 | 组件 | Maven 坐标 | 版本 | 上游 | 版权 | 许可证文本 |
 | --- | --- | --- | --- | --- | --- |
 | Boost Math（Kotlin 标准库中的派生代码） | `org.jetbrains.kotlin:kotlin-stdlib` | 2.5.0 | <https://www.boost.org/> | Copyright Eric Ford & Hubert Holin 2001 | [`BSL-1.0.txt`](app/src/main/assets/licenses/BSL-1.0.txt) |
-| Boost（libtorrent 的依赖，编进 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j-android-*` | 随 2.1.0-35 | <https://www.boost.org/> | Boost 各库作者 | [`BSL-1.0.txt`](app/src/main/assets/licenses/BSL-1.0.txt) |
+| Boost（libtorrent 的依赖，编进 `libtorrent4j.so`） | `org.libtorrent4j:libtorrent4j-android-*` | 随 2.1.0-38 | <https://www.boost.org/> | Boost 各库作者 | [`BSL-1.0.txt`](app/src/main/assets/licenses/BSL-1.0.txt) |
 
 Kotlin 标准库的 `kotlin/util/MathJVM.kt`（`asinh` / `acosh` / `atanh` 等）派生自 Boost 的特殊数学函数。
 

@@ -9,8 +9,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import org.libtorrent4j.AddTorrentParams
 import org.libtorrent4j.AlertListener
 import org.libtorrent4j.Priority
+import org.libtorrent4j.SessionHandle
 import org.libtorrent4j.SessionManager
 import org.libtorrent4j.SessionParams
 import org.libtorrent4j.SettingsPack
@@ -21,6 +23,8 @@ import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.alerts.Alert
 import org.libtorrent4j.alerts.AlertType
 import org.libtorrent4j.alerts.PieceFinishedAlert
+import org.libtorrent4j.swig.add_torrent_params
+import org.libtorrent4j.swig.error_code
 import org.libtorrent4j.swig.settings_pack
 import java.io.File
 import java.io.IOException
@@ -244,11 +248,13 @@ class TorrentEngine(
         if (existing != null && existing.isValid) {
             existing.prioritizeFiles(priorities)
         } else {
-            sm.download(
-                info, File(dataDir, meta.infoHash).apply { mkdirs() }, null, priorities,
-                peers.map { TcpEndpoint(it.first, it.second) },
-                TorrentFlags.SEQUENTIAL_DOWNLOAD,
-            )
+            val params = loadParams(File(metaDir, "${meta.infoHash}.torrent")).apply {
+                savePath = File(dataDir, meta.infoHash).apply { mkdirs() }.absolutePath
+                filePriorities(priorities)
+                if (peers.isNotEmpty()) peers(peers.map { TcpEndpoint(it.first, it.second) })
+                flags = flags.or_(TorrentFlags.SEQUENTIAL_DOWNLOAD)
+            }
+            SessionHandle(sm.swig()).asyncAddTorrent(params)
         }
         val handle = handle(meta.infoHash) ?: throw P2pException("添加种子失败")
         handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
@@ -332,8 +338,22 @@ class TorrentEngine(
     /** 缓存目录里已下载数据的总大小。 */
     fun cacheSize(): Long = dataDir.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
 
+    /** 这个种子实际在用的 tracker 地址。 */
+    internal fun trackers(hash: String): List<String> = handle(hash)?.trackers().orEmpty().map { it.url() }
+
     companion object {
         const val CACHE_KEEP_MS = 24L * 60 * 60 * 1000
+
+        /**
+         * 种子文件 → 添加任务的参数。libtorrent4j 2.1.0-36 起 [TorrentInfo] 里只剩文件与分片信息，
+         * tracker、网页种子和 v2 的分片哈希只有这样加载才带得上；拿 [TorrentInfo] 去添加会连不上对等端。
+         */
+        internal fun loadParams(torrent: File): AddTorrentParams {
+            val error = error_code()
+            val params = add_torrent_params.load_torrent_file(torrent.absolutePath, error)
+            if (error.value() != 0) throw P2pException("种子文件无效：${error.message()}")
+            return AddTorrentParams(params)
+        }
     }
 
     // ------------------------------------------------------------------------------------ 边下边读

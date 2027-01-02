@@ -15,7 +15,7 @@ import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 
 buildscript {
     repositories { mavenCentral() }
-    dependencies { classpath("org.apache.commons:commons-compress:1.27.1") }
+    dependencies { classpath("org.apache.commons:commons-compress:1.28.0") }
 }
 
 plugins {
@@ -31,17 +31,17 @@ val componentAbis = rootProject.extra["componentAbis"] as Map<String, String>
 val fsplayerVersion = component.getValue("compat")
 // tar.bz2 的 SHA-256（mytv-lib 的 SHA256SUMS.txt）
 val fsplayerArchives = mapOf(
-    "armeabi-v7a" to "d54b522a2fa20544587ce97d8fec1f83ef9d92157d922e173a0f426e9970fe54",
-    "arm64-v8a" to "5a612f12c494105b57f8bfd4a50bef48285d8baa54b1f0ee2d6591d05ce84e34",
-    "x86" to "0f4417f219c29912f16317260775a1e3bc88a250038b2a78b66fcc445c59aedb",
-    "x86_64" to "cca7eea6c334537db755720e5393dfc4ed948e560de5b1b1f8c9bca44071e7e4",
+    "armeabi-v7a" to "daf5a5e86659e1e988309623a95a76ca4eaed9492c3074b57fd3864f5e0726af",
+    "arm64-v8a" to "c0f50e3e079242a449f8240af9fcfa2c72af4745f9afec72c6c98692af597eb5",
+    "x86" to "aa3727532a9511d18c7245589d47f1f21941df495fde8a51d6b12fce192115b1",
+    "x86_64" to "07df5de18e95ccab3be328188452804cb289b229485def3483c54e1d4b331e20",
 )
 // 解出来的 libfsplayer.so 的 SHA-256
 val fsplayerLibs = mapOf(
-    "armeabi-v7a" to "b5fd0f898993f11b63e342a2e8c54deda0caeb4646bc6c143040eb412fe3146c",
-    "arm64-v8a" to "d41e69224cea06c04fcdc4e871e19d04c03c01bbdea588dcfa27fd5a302b9690",
-    "x86" to "ba840f46cfa853828498af2509dc55c5f416b49a9505dbeccb600a2e0b997ebe",
-    "x86_64" to "e5c98a4fbd7de6a8f678c4041419ff5a70bd87fb391434c21181f82ebefde35c",
+    "armeabi-v7a" to "25958b0be86328ba2654a0e696b9bf12f818a9be917da39858edcf4a04551cb2",
+    "arm64-v8a" to "5e69644f2bf2a0b13ff294dcfe6f1283810add73560399d00a3571566aaf8a8c",
+    "x86" to "9af72b97936d803f8f78e4ecb468b9b5f4962cf2b88e32a48baf578bbdb4a05a",
+    "x86_64" to "6023a5e88da0611daa91c4acf233b38ba469e9d9fc34fe3b4e5affce11806828",
 )
 val fsplayerJniLibs = layout.buildDirectory.dir("fsplayer-jniLibs")
 

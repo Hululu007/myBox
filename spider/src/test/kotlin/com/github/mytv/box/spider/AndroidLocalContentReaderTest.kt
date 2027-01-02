@@ -30,15 +30,15 @@ import org.robolectric.shadows.ShadowEnvironment
 import java.io.File
 import java.io.FileNotFoundException
 
-/** 测试里控制「所有文件访问」开没开：Robolectric 自带的 ShadowEnvironment 没有这一项。 */
+/** 测试里控制「所有文件访问」开没开：Robolectric 自带的那份跟着 AppOps 走，这里直接给结果。 */
 @Implements(Environment::class)
 class AllFilesAccessShadow : ShadowEnvironment() {
     companion object {
         @JvmField var granted: Boolean = false
 
         @JvmStatic
-        @Implementation(minSdk = Build.VERSION_CODES.R)
-        fun isExternalStorageManager(): Boolean = granted
+        @Implementation(minSdk = Build.VERSION_CODES.R, methodName = "isExternalStorageManager")
+        fun allFilesGranted(): Boolean = granted
     }
 }
 

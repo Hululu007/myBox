@@ -13,17 +13,20 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.libtorrent4j.SessionHandle
 import org.libtorrent4j.SessionManager
 import org.libtorrent4j.SessionParams
 import org.libtorrent4j.SettingsPack
 import org.libtorrent4j.TorrentBuilder
 import org.libtorrent4j.TorrentFlags
-import org.libtorrent4j.TorrentInfo
 import org.libtorrent4j.swig.settings_pack
 import java.io.File
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
+
+/** 不存在的 tracker：只用来核对它有没有带进任务。 */
+private const val TRACKER = "http://127.0.0.1:1/announce"
 
 class TorrentTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -98,7 +101,7 @@ class TorrentTest {
         File(content, "冰河纪事.mp4").writeBytes(video)
         File(content, "冰河纪事.zh-CN.srt").writeText("1\n00:00:01,000 --> 00:00:02,000\n你好\n")
         File(content, "种子说明.txt").writeText("readme")
-        val torrentBytes = TorrentBuilder().path(content).pieceSize(64 * 1024).generate().entry().bencode()
+        val torrentBytes = TorrentBuilder().path(content).pieceSize(64 * 1024).addTracker(TRACKER).generate().entry().bencode()
         val torrentFile = File(tmp.root, "冰河纪事.torrent").apply { writeBytes(torrentBytes) }
 
         // 做种端
@@ -111,7 +114,12 @@ class TorrentTest {
         seeder.start(SessionParams(pack))
         val server = LocalHttpServer(preferredPort = 0)
         try {
-            seeder.download(TorrentInfo(torrentBytes), content.parentFile, null, null, null, TorrentFlags.SEED_MODE)
+            SessionHandle(seeder.swig()).asyncAddTorrent(
+                TorrentEngine.loadParams(torrentFile).apply {
+                    savePath = content.parentFile.absolutePath
+                    flags = flags.or_(TorrentFlags.SEED_MODE)
+                },
+            )
             var port = 0
             repeat(50) {
                 if (port == 0) {
@@ -130,6 +138,7 @@ class TorrentTest {
             val playable = engine.play(meta, peers = listOf("127.0.0.1" to port))
             assertEquals(listOf("冰河纪事.zh-CN.srt"), playable.subtitles.map { it.first.name })
             assertTrue(playable.url, playable.url.contains("/torrent/${meta.infoHash}/"))
+            assertEquals("种子自带的 tracker 要带进任务", listOf(TRACKER), engine.trackers(meta.infoHash))
 
             val http = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build()
             // 先从中间拖进度：要等对应分片下完
