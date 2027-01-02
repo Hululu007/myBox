@@ -13,6 +13,7 @@ import android.graphics.drawable.Icon
 import android.media.AudioManager
 import android.os.Build
 import android.util.Rational
+import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
@@ -43,6 +44,7 @@ import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import com.github.mytv.box.AppContainer
 import java.util.UUID
+import java.util.WeakHashMap
 
 // ---------------------------------------------------------------------------------------------
 // 播放页和系统打交道的部分：沉浸、常亮、横屏、亮度音量、画中画、媒体会话、折叠屏姿态、播放器生命周期。
@@ -93,13 +95,38 @@ fun ImmersiveMode(enabled: Boolean = true) {
     }
 }
 
-/** 播放时屏幕常亮（暂停时不保持，交给系统熄屏）。 */
+/**
+ * 播放时屏幕常亮（暂停时不保持，交给系统熄屏）。
+ *
+ * 所有页面画在同一个 View 上，切换页面时新页面先进来、旧页面等动画放完才离开：按「还有几个页面要常亮」计数，
+ * 旧页面离开时才不会把新页面刚打开的常亮关掉（直播列表进全屏、全屏退回列表都是这样）。
+ */
 @Composable
 fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(view, enabled) {
-        view.keepScreenOn = enabled
-        onDispose { view.keepScreenOn = false }
+        if (enabled) ScreenOnHolds.acquire(view)
+        onDispose { if (enabled) ScreenOnHolds.release(view) }
+    }
+}
+
+/** 每个 View 上有几处要求常亮；只在主线程用。 */
+internal object ScreenOnHolds {
+    private val holds = WeakHashMap<View, Int>()
+
+    fun acquire(view: View) {
+        holds[view] = (holds[view] ?: 0) + 1
+        view.keepScreenOn = true
+    }
+
+    fun release(view: View) {
+        val left = (holds[view] ?: 0) - 1
+        if (left > 0) {
+            holds[view] = left
+        } else {
+            holds.remove(view)
+            view.keepScreenOn = false
+        }
     }
 }
 
